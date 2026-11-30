@@ -1,0 +1,180 @@
+{
+ "format": "tm-connector-case/1",
+ "id": "F03",
+ "name": "Sell with a spread spike",
+ "hand_calculation": [
+  "Sell 0.20 XAUUSD at 2000.00, SL 2005.00. At T+100s Bid is 1999.90 but Ask spikes to 2003.00: a sell is measured on Ask, so the spike IS adverse.",
+  "MAE = 2003.00 − 2000.00 = 3.00 → 300 points (T+100s). MFE = 2000.00 − 1997.20 = 2.80 → 280 points (T+300s).",
+  "Money: 300 × 0.20 = 60.00; 280 × 0.20 = 56.00. Initial risk: 2005.00 − 2000.00 = 5.00 → 500 points.",
+  "Gaps: 50s, 50s, 50s, 150s, 60s → 150000 ms."
+ ],
+ "input": {
+  "account": {
+   "currency_digits": 2,
+   "margin_mode": "hedging"
+  },
+  "symbol": {
+   "name": "XAUUSD",
+   "digits": 2,
+   "point": 0.01
+  },
+  "deals": [
+   {
+    "ticket": "21",
+    "order": "21",
+    "position_id": "1003",
+    "entry": "in",
+    "type": "sell",
+    "time_msc": 1795420800000,
+    "price": 2000,
+    "volume": 0.2,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": 2005,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "22",
+    "order": "22",
+    "position_id": "1003",
+    "entry": "out",
+    "type": "buy",
+    "time_msc": 1795421160000,
+    "price": 1998.2,
+    "volume": 0.2,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 36,
+    "reason": "client",
+    "sl": 2005,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   }
+  ],
+  "live_events": [],
+  "ticks_status": "ok",
+  "ticks": [
+   [
+    1795420800000,
+    1999.8,
+    2000
+   ],
+   [
+    1795420850000,
+    1999,
+    1999.2
+   ],
+   [
+    1795420900000,
+    1999.9,
+    2003
+   ],
+   [
+    1795420950000,
+    1999.6,
+    1999.8
+   ],
+   [
+    1795421100000,
+    1997,
+    1997.2
+   ],
+   [
+    1795421160000,
+    1998,
+    1998.2
+   ]
+  ],
+  "bars_status": "ok",
+  "bars": [],
+  "money_per_point_per_lot": {
+   "default": 1,
+   "overrides": []
+  },
+  "post_exit": {
+   "requested": false,
+   "ticks_status": "ok"
+  }
+ },
+ "expected": {
+  "logical": [
+   {
+    "logical_position_id": "1003",
+    "logical_index": 0,
+    "direction": "sell",
+    "open_time_msc": 1795420800000,
+    "close_time_msc": 1795421160000,
+    "deals": [
+     {
+      "ticket": "21",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "22",
+      "entry": "out",
+      "attribution": null
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795420800000,
+      1795421160000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": 2005,
+     "tp_at_entry": null,
+     "sl_at_entry_source": "order",
+     "no_sl_at_entry": false,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": 2005,
+     "final_tp": null,
+     "initial_risk_points": 500
+    },
+    "sl_tp_events": [],
+    "excursion": {
+     "precision": "tick",
+     "price_side": "ask",
+     "mae_points": 300,
+     "mae_price": 2003,
+     "mae_time_msc": 1795420900000,
+     "mfe_points": 280,
+     "mfe_price": 1997.2,
+     "mfe_time_msc": 1795421100000,
+     "mae_money_derived": 60,
+     "mfe_money_derived": 56,
+     "tick_count": 6,
+     "longest_gap_ms": 150000,
+     "segments": [
+      {
+       "from_msc": 1795420800000,
+       "to_msc": 1795421160000,
+       "avg_entry": 2000,
+       "open_lots": 0.2,
+       "mae_points": 300,
+       "mfe_points": 280,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 36,
+     "commission": 0,
+     "swap": 0,
+     "fee": 0,
+     "net_profit": 36
+    },
+    "post_exit": null
+   }
+  ],
+  "open_remainder": false
+ }
+}

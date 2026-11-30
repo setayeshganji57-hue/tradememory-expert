@@ -1,0 +1,222 @@
+{
+ "format": "tm-connector-case/1",
+ "id": "F08",
+ "name": "SL moved twice (live events)",
+ "hand_calculation": [
+  "Buy 0.10 at 2000.00, SL 1995.00, TP 2010.00. Live: SL 1995 → 1998 at T+100s; SL 1998 → 2001 at T+250s. Stopped at 2000.90 (slipped below SL 2001.00) at T+400s.",
+  "The two live events are reported as captured. The exit deal shows SL 2001/TP 2010 = the last live state, so no extra history event.",
+  "Min bid 1999.80 at T (the entry spread) → MAE 20; the slipped exit fill 2000.90 is higher, so it does not set MAE. Max bid 2005.00 → MFE 500.",
+  "Money 2.00 / 50.00. Initial risk 2000.00 − 1995.00 → 500 points (from the ORDER's SL, not the moved one)."
+ ],
+ "input": {
+  "account": {
+   "currency_digits": 2,
+   "margin_mode": "hedging"
+  },
+  "symbol": {
+   "name": "XAUUSD",
+   "digits": 2,
+   "point": 0.01
+  },
+  "deals": [
+   {
+    "ticket": "71",
+    "order": "71",
+    "position_id": "1008",
+    "entry": "in",
+    "type": "buy",
+    "time_msc": 1795420800000,
+    "price": 2000,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": 1995,
+    "tp": 2010,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "72",
+    "order": "72",
+    "position_id": "1008",
+    "entry": "out",
+    "type": "sell",
+    "time_msc": 1795421200000,
+    "price": 2000.9,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 9,
+    "reason": "sl",
+    "sl": 2001,
+    "tp": 2010,
+    "magic": "0",
+    "comment": ""
+   }
+  ],
+  "live_events": [
+   {
+    "time_msc": 1795420900000,
+    "old_sl": 1995,
+    "new_sl": 1998,
+    "old_tp": 2010,
+    "new_tp": 2010,
+    "bid": 2001,
+    "ask": 2001.2,
+    "source": "live"
+   },
+   {
+    "time_msc": 1795421050000,
+    "old_sl": 1998,
+    "new_sl": 2001,
+    "old_tp": 2010,
+    "new_tp": 2010,
+    "bid": 2004,
+    "ask": 2004.2,
+    "source": "live"
+   }
+  ],
+  "ticks_status": "ok",
+  "ticks": [
+   [
+    1795420800000,
+    1999.8,
+    2000
+   ],
+   [
+    1795420900000,
+    2001,
+    2001.2
+   ],
+   [
+    1795421000000,
+    2005,
+    2005.2
+   ],
+   [
+    1795421050000,
+    2004,
+    2004.2
+   ],
+   [
+    1795421150000,
+    2002,
+    2002.2
+   ],
+   [
+    1795421200000,
+    2001,
+    2001.2
+   ]
+  ],
+  "bars_status": "ok",
+  "bars": [],
+  "money_per_point_per_lot": {
+   "default": 1,
+   "overrides": []
+  },
+  "post_exit": {
+   "requested": false,
+   "ticks_status": "ok"
+  }
+ },
+ "expected": {
+  "logical": [
+   {
+    "logical_position_id": "1008",
+    "logical_index": 0,
+    "direction": "buy",
+    "open_time_msc": 1795420800000,
+    "close_time_msc": 1795421200000,
+    "deals": [
+     {
+      "ticket": "71",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "72",
+      "entry": "out",
+      "attribution": null
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795420800000,
+      1795421200000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": 1995,
+     "tp_at_entry": 2010,
+     "sl_at_entry_source": "order",
+     "no_sl_at_entry": false,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": 2001,
+     "final_tp": 2010,
+     "initial_risk_points": 500
+    },
+    "sl_tp_events": [
+     {
+      "time_msc": 1795420900000,
+      "old_sl": 1995,
+      "new_sl": 1998,
+      "old_tp": 2010,
+      "new_tp": 2010,
+      "bid": 2001,
+      "ask": 2001.2,
+      "source": "live"
+     },
+     {
+      "time_msc": 1795421050000,
+      "old_sl": 1998,
+      "new_sl": 2001,
+      "old_tp": 2010,
+      "new_tp": 2010,
+      "bid": 2004,
+      "ask": 2004.2,
+      "source": "live"
+     }
+    ],
+    "excursion": {
+     "precision": "tick",
+     "price_side": "bid",
+     "mae_points": 20,
+     "mae_price": 1999.8,
+     "mae_time_msc": 1795420800000,
+     "mfe_points": 500,
+     "mfe_price": 2005,
+     "mfe_time_msc": 1795421000000,
+     "mae_money_derived": 2,
+     "mfe_money_derived": 50,
+     "tick_count": 6,
+     "longest_gap_ms": 100000,
+     "segments": [
+      {
+       "from_msc": 1795420800000,
+       "to_msc": 1795421200000,
+       "avg_entry": 2000,
+       "open_lots": 0.1,
+       "mae_points": 20,
+       "mfe_points": 500,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 9,
+     "commission": 0,
+     "swap": 0,
+     "fee": 0,
+     "net_profit": 9
+    },
+    "post_exit": null
+   }
+  ],
+  "open_remainder": false
+ }
+}

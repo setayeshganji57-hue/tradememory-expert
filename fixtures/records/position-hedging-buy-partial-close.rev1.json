@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "connector_version": "1.0.0",
+  "account": {
+    "login": "1000001",
+    "server": "TestBroker-Demo",
+    "company": "Synthetic Broker Ltd.",
+    "currency": "USD",
+    "currency_digits": 2,
+    "margin_mode": "hedging",
+    "trade_mode": "demo"
+  },
+  "logical_position_id": "700000101",
+  "position_id": "700000101",
+  "symbol": { "raw": "XAUUSD", "normalized": null, "digits": 2, "point": 0.01, "contract_size": 100 },
+  "direction": "buy",
+  "open_time_msc": 1795421702120,
+  "close_time_msc": 1795430473904,
+  "server_utc_offset_sec": 7200,
+  "server_utc_offset_captured_at_msc": 1795430475000,
+  "deals": [
+    {
+      "ticket": "800000201", "order": "700000101", "position_id": "700000101",
+      "entry": "in", "type": "buy", "time_msc": 1795421702120,
+      "price": 2000.00, "volume": 0.20,
+      "commission": -1.40, "swap": 0, "fee": 0, "profit": 0,
+      "reason": "client", "sl": 1997.00, "tp": 2005.00, "magic": "0", "comment": "", "attribution": null
+    },
+    {
+      "ticket": "800000202", "order": "700000102", "position_id": "700000101",
+      "entry": "out", "type": "sell", "time_msc": 1795424567315,
+      "price": 2003.00, "volume": 0.10,
+      "commission": -0.70, "swap": 0, "fee": 0, "profit": 30.00,
+      "reason": "client", "sl": 1997.00, "tp": 2005.00, "magic": "0", "comment": "", "attribution": null
+    },
+    {
+      "ticket": "800000203", "order": "700000103", "position_id": "700000101",
+      "entry": "out", "type": "sell", "time_msc": 1795430473904,
+      "price": 2005.00, "volume": 0.10,
+      "commission": -0.70, "swap": 0, "fee": 0, "profit": 50.00,
+      "reason": "tp", "sl": 2000.00, "tp": 2005.00, "magic": "0", "comment": "[tp 2005.00]", "attribution": null
+    }
+  ],
+  "risk": {
+    "sl_at_entry": 1997.00,
+    "tp_at_entry": 2005.00,
+    "sl_at_entry_source": "order",
+    "no_sl_at_entry": false,
+    "sl_set_seconds_after_entry": null,
+    "final_sl": 2000.00,
+    "final_tp": 2005.00,
+    "initial_risk_points": 300
+  },
+  "sl_tp_events": [
+    {
+      "time_msc": 1795424630002,
+      "old_sl": 1997.00, "new_sl": 2000.00, "old_tp": 2005.00, "new_tp": 2005.00,
+      "bid": 2003.42, "ask": 2003.67, "source": "live"
+    }
+  ],
+  "excursion": {
+    "precision": "tick",
+    "price_side": "bid",
+    "mae_points": 150,
+    "mae_price": 1998.50,
+    "mae_time_msc": 1795422669551,
+    "mfe_points": 500,
+    "mfe_price": 2005.00,
+    "mfe_time_msc": 1795430473904,
+    "mae_money_derived": 30.00,
+    "mfe_money_derived": 62.00,
+    "tick_count": 1834,
+    "longest_gap_ms": 41000,
+    "segments": [
+      { "from_msc": 1795421702120, "to_msc": 1795424567315, "avg_entry": 2000.00, "open_lots": 0.20,
+        "mae_points": 150, "mfe_points": 310, "money_per_point_per_lot": 1.00 },
+      { "from_msc": 1795424567315, "to_msc": 1795430473904, "avg_entry": 2000.00, "open_lots": 0.10,
+        "mae_points": 0, "mfe_points": 500, "money_per_point_per_lot": 1.00 }
+    ]
+  },
+  "post_exit": null,
+  "completeness": { "management_data_complete": true, "alive_gap_threshold_ms": 10000, "offline_intervals": [] },
+  "totals": { "gross_profit": 80.00, "commission": -2.80, "swap": 0, "fee": 0, "net_profit": 77.20 }
+}

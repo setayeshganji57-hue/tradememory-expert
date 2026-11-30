@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "connector_version": "1.0.0",
+  "account": {
+    "login": "2000002",
+    "server": "TestBroker-Netting",
+    "company": "Synthetic Broker Ltd.",
+    "currency": "USD",
+    "currency_digits": 2,
+    "margin_mode": "netting",
+    "trade_mode": "demo"
+  },
+  "logical_position_id": "5001:1",
+  "position_id": "5001",
+  "symbol": { "raw": "EURUSD", "normalized": null, "digits": 5, "point": 0.00001, "contract_size": 100000 },
+  "direction": "sell",
+  "open_time_msc": 1795597200000,
+  "close_time_msc": 1795598400000,
+  "server_utc_offset_sec": 7200,
+  "server_utc_offset_captured_at_msc": 1795598401000,
+  "deals": [
+    {
+      "ticket": "6002", "order": "5002", "position_id": "5001",
+      "entry": "inout", "type": "sell", "time_msc": 1795597200000,
+      "price": 1.10100, "volume": 2.00,
+      "commission": -7.00, "swap": 0, "fee": 0, "profit": 100.00,
+      "reason": "client", "sl": null, "tp": null, "magic": "0", "comment": "",
+      "attribution": { "part": "opening", "volume": 1.00, "commission": -3.50, "swap": 0, "fee": 0, "profit": 0 }
+    },
+    {
+      "ticket": "6003", "order": "5003", "position_id": "5001",
+      "entry": "out", "type": "buy", "time_msc": 1795598400000,
+      "price": 1.10050, "volume": 1.00,
+      "commission": -3.50, "swap": 0, "fee": 0, "profit": 50.00,
+      "reason": "client", "sl": null, "tp": null, "magic": "0", "comment": "", "attribution": null
+    }
+  ],
+  "risk": {
+    "sl_at_entry": null,
+    "tp_at_entry": null,
+    "sl_at_entry_source": null,
+    "no_sl_at_entry": true,
+    "sl_set_seconds_after_entry": null,
+    "final_sl": null,
+    "final_tp": null,
+    "initial_risk_points": null
+  },
+  "sl_tp_events": [],
+  "excursion": {
+    "precision": "tick",
+    "price_side": "ask",
+    "mae_points": 30,
+    "mae_price": 1.10130,
+    "mae_time_msc": 1795597440000,
+    "mfe_points": 70,
+    "mfe_price": 1.10030,
+    "mfe_time_msc": 1795598100000,
+    "mae_money_derived": 30.00,
+    "mfe_money_derived": 70.00,
+    "tick_count": 1408,
+    "longest_gap_ms": 9000,
+    "segments": [
+      { "from_msc": 1795597200000, "to_msc": 1795598400000, "avg_entry": 1.10100, "open_lots": 1.00,
+        "mae_points": 30, "mfe_points": 70, "money_per_point_per_lot": 1.00 }
+    ]
+  },
+  "post_exit": null,
+  "completeness": { "management_data_complete": true, "alive_gap_threshold_ms": 10000, "offline_intervals": [] },
+  "totals": { "gross_profit": 50.00, "commission": -7.00, "swap": 0, "fee": 0, "net_profit": 43.00 }
+}

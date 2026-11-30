@@ -1,0 +1,288 @@
+{
+ "format": "tm-connector-case/1",
+ "id": "F11",
+ "name": "Netting reversal",
+ "hand_calculation": [
+  "Netting. Buy 1.00 at 1.10000 (T). Reversal: sell 2.00 at 1.10100 (T+600s, commission −7.00, profit 100.00). Close: buy 1.00 at 1.10050 (T+1200s).",
+  "Reversal split (SPEC §13): closing part 1.00 lot gets profit 100.00 and commission −7.00 × 1/2 = −3.50; opening part 1.00 lot gets profit 0 and commission −7.00 − (−3.50) = −3.50.",
+  "Logical '9001' (buy, T → T+600s): min bid 1.09950 → MAE 50; max bid 1.10150 → MFE 150. Net 100.00 − 7.00 = 93.00.",
+  "Logical '9001:1' (sell, T+600s → T+1200s, entry 1.10100): max ask 1.10130 → MAE 30; min ask 1.10030 → MFE 70. Net 50.00 − 7.00 = 43.00.",
+  "The reversal deal's SL/TP belongs to the new order, so it is not used as the first trade's final SL/TP."
+ ],
+ "input": {
+  "account": {
+   "currency_digits": 2,
+   "margin_mode": "netting"
+  },
+  "symbol": {
+   "name": "EURUSD",
+   "digits": 5,
+   "point": 0.00001
+  },
+  "deals": [
+   {
+    "ticket": "9101",
+    "order": "9101",
+    "position_id": "9001",
+    "entry": "in",
+    "type": "buy",
+    "time_msc": 1795420800000,
+    "price": 1.1,
+    "volume": 1,
+    "commission": -3.5,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "9102",
+    "order": "9102",
+    "position_id": "9001",
+    "entry": "inout",
+    "type": "sell",
+    "time_msc": 1795421400000,
+    "price": 1.101,
+    "volume": 2,
+    "commission": -7,
+    "swap": 0,
+    "fee": 0,
+    "profit": 100,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "9103",
+    "order": "9103",
+    "position_id": "9001",
+    "entry": "out",
+    "type": "buy",
+    "time_msc": 1795422000000,
+    "price": 1.1005,
+    "volume": 1,
+    "commission": -3.5,
+    "swap": 0,
+    "fee": 0,
+    "profit": 50,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   }
+  ],
+  "live_events": [],
+  "ticks_status": "ok",
+  "ticks": [
+   [
+    1795420800000,
+    1.0999,
+    1.1
+   ],
+   [
+    1795421000000,
+    1.0995,
+    1.0996
+   ],
+   [
+    1795421200000,
+    1.1015,
+    1.1016
+   ],
+   [
+    1795421400000,
+    1.1009,
+    1.101
+   ],
+   [
+    1795421600000,
+    1.1012,
+    1.1013
+   ],
+   [
+    1795421800000,
+    1.1002,
+    1.1003
+   ],
+   [
+    1795422000000,
+    1.1004,
+    1.1005
+   ]
+  ],
+  "bars_status": "ok",
+  "bars": [],
+  "money_per_point_per_lot": {
+   "default": 1,
+   "overrides": []
+  },
+  "post_exit": {
+   "requested": false,
+   "ticks_status": "ok"
+  }
+ },
+ "expected": {
+  "logical": [
+   {
+    "logical_position_id": "9001",
+    "logical_index": 0,
+    "direction": "buy",
+    "open_time_msc": 1795420800000,
+    "close_time_msc": 1795421400000,
+    "deals": [
+     {
+      "ticket": "9101",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "9102",
+      "entry": "inout",
+      "attribution": {
+       "part": "closing",
+       "volume": 1,
+       "commission": -3.5,
+       "swap": 0,
+       "fee": 0,
+       "profit": 100
+      }
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795420800000,
+      1795421400000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": null,
+     "tp_at_entry": null,
+     "sl_at_entry_source": null,
+     "no_sl_at_entry": true,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": null,
+     "final_tp": null,
+     "initial_risk_points": null
+    },
+    "sl_tp_events": [],
+    "excursion": {
+     "precision": "tick",
+     "price_side": "bid",
+     "mae_points": 50,
+     "mae_price": 1.0995,
+     "mae_time_msc": 1795421000000,
+     "mfe_points": 150,
+     "mfe_price": 1.1015,
+     "mfe_time_msc": 1795421200000,
+     "mae_money_derived": 50,
+     "mfe_money_derived": 150,
+     "tick_count": 4,
+     "longest_gap_ms": 200000,
+     "segments": [
+      {
+       "from_msc": 1795420800000,
+       "to_msc": 1795421400000,
+       "avg_entry": 1.1,
+       "open_lots": 1,
+       "mae_points": 50,
+       "mfe_points": 150,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 100,
+     "commission": -7,
+     "swap": 0,
+     "fee": 0,
+     "net_profit": 93
+    },
+    "post_exit": null
+   },
+   {
+    "logical_position_id": "9001:1",
+    "logical_index": 1,
+    "direction": "sell",
+    "open_time_msc": 1795421400000,
+    "close_time_msc": 1795422000000,
+    "deals": [
+     {
+      "ticket": "9102",
+      "entry": "inout",
+      "attribution": {
+       "part": "opening",
+       "volume": 1,
+       "commission": -3.5,
+       "swap": 0,
+       "fee": 0,
+       "profit": 0
+      }
+     },
+     {
+      "ticket": "9103",
+      "entry": "out",
+      "attribution": null
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795421400000,
+      1795422000000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": null,
+     "tp_at_entry": null,
+     "sl_at_entry_source": null,
+     "no_sl_at_entry": true,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": null,
+     "final_tp": null,
+     "initial_risk_points": null
+    },
+    "sl_tp_events": [],
+    "excursion": {
+     "precision": "tick",
+     "price_side": "ask",
+     "mae_points": 30,
+     "mae_price": 1.1013,
+     "mae_time_msc": 1795421600000,
+     "mfe_points": 70,
+     "mfe_price": 1.1003,
+     "mfe_time_msc": 1795421800000,
+     "mae_money_derived": 30,
+     "mfe_money_derived": 70,
+     "tick_count": 4,
+     "longest_gap_ms": 200000,
+     "segments": [
+      {
+       "from_msc": 1795421400000,
+       "to_msc": 1795422000000,
+       "avg_entry": 1.101,
+       "open_lots": 1,
+       "mae_points": 30,
+       "mfe_points": 70,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 50,
+     "commission": -7,
+     "swap": 0,
+     "fee": 0,
+     "net_profit": 43
+    },
+    "post_exit": null
+   }
+  ],
+  "open_remainder": false
+ }
+}

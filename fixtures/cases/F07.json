@@ -1,0 +1,215 @@
+{
+ "format": "tm-connector-case/1",
+ "id": "F07",
+ "name": "Scale-in (netting): VWAP updates",
+ "hand_calculation": [
+  "Netting. Buy 0.10 at 1.10000 (T), add 0.30 at 1.10040 (T+600s), close 0.40 at 1.10100 (T+1200s).",
+  "Segment 2 average entry = (0.10 × 1.10000 + 0.30 × 1.10040) / 0.40 = 1.10030.",
+  "Segment 1: min bid 1.09950 → MAE 50; max 1.10030 → MFE 30. Segment 2: min 1.09980 → MAE 1.10030 − 1.09980 = 50; max 1.10120 → MFE 90.",
+  "Position MAE 50: tie between segments → the EARLIER segment's price/time (1.09950, T+300s). MFE 90 (1.10120, T+1000s).",
+  "Money: MAE max(50 × 0.1 = 5, 50 × 0.4 = 20) = 20.00 (segment 2, while the points came from segment 1). MFE max(3, 36) = 36.00.",
+  "Profit (1.10100 − 1.10030) × 100000 × 0.40 = 28.00; costs −0.35 −1.05 −1.40 = −2.80; net 25.20."
+ ],
+ "input": {
+  "account": {
+   "currency_digits": 2,
+   "margin_mode": "netting"
+  },
+  "symbol": {
+   "name": "EURUSD",
+   "digits": 5,
+   "point": 0.00001
+  },
+  "deals": [
+   {
+    "ticket": "61",
+    "order": "61",
+    "position_id": "1007",
+    "entry": "in",
+    "type": "buy",
+    "time_msc": 1795420800000,
+    "price": 1.1,
+    "volume": 0.1,
+    "commission": -0.35,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "62",
+    "order": "62",
+    "position_id": "1007",
+    "entry": "in",
+    "type": "buy",
+    "time_msc": 1795421400000,
+    "price": 1.1004,
+    "volume": 0.3,
+    "commission": -1.05,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "63",
+    "order": "63",
+    "position_id": "1007",
+    "entry": "out",
+    "type": "sell",
+    "time_msc": 1795422000000,
+    "price": 1.101,
+    "volume": 0.4,
+    "commission": -1.4,
+    "swap": 0,
+    "fee": 0,
+    "profit": 28,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   }
+  ],
+  "live_events": [],
+  "ticks_status": "ok",
+  "ticks": [
+   [
+    1795420800000,
+    1.0999,
+    1.1
+   ],
+   [
+    1795421100000,
+    1.0995,
+    1.0996
+   ],
+   [
+    1795421400000,
+    1.1003,
+    1.1004
+   ],
+   [
+    1795421600000,
+    1.0998,
+    1.0999
+   ],
+   [
+    1795421800000,
+    1.1012,
+    1.1013
+   ],
+   [
+    1795422000000,
+    1.101,
+    1.1011
+   ]
+  ],
+  "bars_status": "ok",
+  "bars": [],
+  "money_per_point_per_lot": {
+   "default": 1,
+   "overrides": []
+  },
+  "post_exit": {
+   "requested": false,
+   "ticks_status": "ok"
+  }
+ },
+ "expected": {
+  "logical": [
+   {
+    "logical_position_id": "1007",
+    "logical_index": 0,
+    "direction": "buy",
+    "open_time_msc": 1795420800000,
+    "close_time_msc": 1795422000000,
+    "deals": [
+     {
+      "ticket": "61",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "62",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "63",
+      "entry": "out",
+      "attribution": null
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795420800000,
+      1795422000000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": null,
+     "tp_at_entry": null,
+     "sl_at_entry_source": null,
+     "no_sl_at_entry": true,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": null,
+     "final_tp": null,
+     "initial_risk_points": null
+    },
+    "sl_tp_events": [],
+    "excursion": {
+     "precision": "tick",
+     "price_side": "bid",
+     "mae_points": 50,
+     "mae_price": 1.0995,
+     "mae_time_msc": 1795421100000,
+     "mfe_points": 90,
+     "mfe_price": 1.1012,
+     "mfe_time_msc": 1795421800000,
+     "mae_money_derived": 20,
+     "mfe_money_derived": 36,
+     "tick_count": 6,
+     "longest_gap_ms": 300000,
+     "segments": [
+      {
+       "from_msc": 1795420800000,
+       "to_msc": 1795421400000,
+       "avg_entry": 1.1,
+       "open_lots": 0.1,
+       "mae_points": 50,
+       "mfe_points": 30,
+       "money_per_point_per_lot": 1
+      },
+      {
+       "from_msc": 1795421400000,
+       "to_msc": 1795422000000,
+       "avg_entry": 1.1003,
+       "open_lots": 0.4,
+       "mae_points": 50,
+       "mfe_points": 90,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 28,
+     "commission": -2.8,
+     "swap": 0,
+     "fee": 0,
+     "net_profit": 25.2
+    },
+    "post_exit": null
+   }
+  ],
+  "open_remainder": false
+ }
+}

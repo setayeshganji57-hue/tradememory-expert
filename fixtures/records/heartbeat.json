@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "connector_version": "1.0.0",
+  "instance_id": "3f2a9c0d4b1e4e7a9c6d2b8f0a1e5c37",
+  "sent_at_msc": 1795694400000,
+  "account": {
+    "login": "1000001",
+    "server": "TestBroker-Demo",
+    "company": "Synthetic Broker Ltd.",
+    "currency": "USD",
+    "currency_digits": 2,
+    "margin_mode": "hedging",
+    "trade_mode": "demo"
+  },
+  "terminal_build": 5430,
+  "open_positions": 2,
+  "queue_length": 0,
+  "failed_count": 0,
+  "local_connected_at_msc": 1795420000000
+}

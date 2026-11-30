@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "revision": 2,
+  "connector_version": "1.0.0",
+  "account": {
+    "login": "1000001",
+    "server": "TestBroker-Demo",
+    "company": "Synthetic Broker Ltd.",
+    "currency": "USD",
+    "currency_digits": 2,
+    "margin_mode": "hedging",
+    "trade_mode": "demo"
+  },
+  "logical_position_id": "700000301",
+  "position_id": "700000301",
+  "symbol": { "raw": "EURUSD", "normalized": null, "digits": 5, "point": 0.00001, "contract_size": 100000 },
+  "direction": "sell",
+  "open_time_msc": 1795527000450,
+  "close_time_msc": 1795529112010,
+  "server_utc_offset_sec": 7200,
+  "server_utc_offset_captured_at_msc": 1795529113000,
+  "deals": [
+    {
+      "ticket": "800000401", "order": "700000301", "position_id": "700000301",
+      "entry": "in", "type": "sell", "time_msc": 1795527000450,
+      "price": 1.08500, "volume": 1.00,
+      "commission": -3.50, "swap": 0, "fee": 0, "profit": 0,
+      "reason": "mobile", "sl": null, "tp": null, "magic": "0", "comment": "", "attribution": null
+    },
+    {
+      "ticket": "800000402", "order": "700000302", "position_id": "700000301",
+      "entry": "out", "type": "buy", "time_msc": 1795529112010,
+      "price": 1.08350, "volume": 1.00,
+      "commission": -3.50, "swap": -1.20, "fee": 0, "profit": 150.00,
+      "reason": "client", "sl": 1.08700, "tp": null, "magic": "0", "comment": "", "attribution": null
+    }
+  ],
+  "risk": {
+    "sl_at_entry": 1.08700,
+    "tp_at_entry": null,
+    "sl_at_entry_source": "live",
+    "no_sl_at_entry": true,
+    "sl_set_seconds_after_entry": 45.5,
+    "final_sl": 1.08700,
+    "final_tp": null,
+    "initial_risk_points": 200
+  },
+  "sl_tp_events": [
+    {
+      "time_msc": 1795527045950,
+      "old_sl": null, "new_sl": 1.08700, "old_tp": null, "new_tp": null,
+      "bid": 1.08512, "ask": 1.08519, "source": "live"
+    }
+  ],
+  "excursion": {
+    "precision": "tick",
+    "price_side": "ask",
+    "mae_points": 120,
+    "mae_price": 1.08620,
+    "mae_time_msc": 1795527690200,
+    "mfe_points": 190,
+    "mfe_price": 1.08310,
+    "mfe_time_msc": 1795529098700,
+    "mae_money_derived": 120.00,
+    "mfe_money_derived": 190.00,
+    "tick_count": 5120,
+    "longest_gap_ms": 12000,
+    "segments": [
+      { "from_msc": 1795527000450, "to_msc": 1795529112010, "avg_entry": 1.08500, "open_lots": 1.00,
+        "mae_points": 120, "mfe_points": 190, "money_per_point_per_lot": 1.00 }
+    ]
+  },
+  "post_exit": {
+    "reference_price": 1.08350,
+    "price_side": "ask",
+    "windows": [
+      { "minutes": 15, "from_msc": 1795529112011, "to_msc": 1795530012010, "precision": "tick", "tick_count": 2210,
+        "best_price": 1.08280, "best_time_msc": 1795529472110, "worst_price": 1.08390, "worst_time_msc": 1795529172510,
+        "tp_level": null, "sl_level": 1.08700,
+        "tp_would_hit": "not_applicable", "tp_hit_time_msc": null,
+        "sl_would_hit": "no", "sl_hit_time_msc": null, "first_hit": "neither" },
+      { "minutes": 60, "from_msc": 1795529112011, "to_msc": 1795532712010, "precision": "tick", "tick_count": 8890,
+        "best_price": 1.08210, "best_time_msc": 1795531392010, "worst_price": 1.08450, "worst_time_msc": 1795532232010,
+        "tp_level": null, "sl_level": 1.08700,
+        "tp_would_hit": "not_applicable", "tp_hit_time_msc": null,
+        "sl_would_hit": "no", "sl_hit_time_msc": null, "first_hit": "neither" },
+      { "minutes": 240, "from_msc": 1795529112011, "to_msc": 1795543512010, "precision": "tick", "tick_count": 30411,
+        "best_price": 1.08210, "best_time_msc": 1795531392010, "worst_price": 1.08720, "worst_time_msc": 1795541112010,
+        "tp_level": null, "sl_level": 1.08700,
+        "tp_would_hit": "not_applicable", "tp_hit_time_msc": null,
+        "sl_would_hit": "yes", "sl_hit_time_msc": 1795540932260, "first_hit": "sl" }
+    ]
+  },
+  "completeness": { "management_data_complete": true, "alive_gap_threshold_ms": 10000, "offline_intervals": [] },
+  "totals": { "gross_profit": 150.00, "commission": -7.00, "swap": -1.20, "fee": 0, "net_profit": 141.80 }
+}

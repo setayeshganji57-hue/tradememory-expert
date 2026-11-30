@@ -1,0 +1,170 @@
+{
+ "format": "tm-connector-case/1",
+ "id": "F13",
+ "name": "Single entry: segment result equals the simple calculation",
+ "hand_calculation": [
+  "Buy 0.30 at 2000.15 (a non-round entry), closed at 2001.00.",
+  "Simple calculation: MAE = 2000.15 − min bid 1998.37 = 1.78 → 178 points; MFE = max bid 2003.42 − 2000.15 = 3.27 → 327 points.",
+  "Exactly one segment, so the segment result must equal the simple result (the test also checks this directly).",
+  "Money 178 × 0.30 = 53.40; 327 × 0.30 = 98.10."
+ ],
+ "input": {
+  "account": {
+   "currency_digits": 2,
+   "margin_mode": "hedging"
+  },
+  "symbol": {
+   "name": "XAUUSD",
+   "digits": 2,
+   "point": 0.01
+  },
+  "deals": [
+   {
+    "ticket": "131",
+    "order": "131",
+    "position_id": "1013",
+    "entry": "in",
+    "type": "buy",
+    "time_msc": 1795420800000,
+    "price": 2000.15,
+    "volume": 0.3,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "132",
+    "order": "132",
+    "position_id": "1013",
+    "entry": "out",
+    "type": "sell",
+    "time_msc": 1795421050000,
+    "price": 2001,
+    "volume": 0.3,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 25.5,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   }
+  ],
+  "live_events": [],
+  "ticks_status": "ok",
+  "ticks": [
+   [
+    1795420800000,
+    1999.95,
+    2000.15
+   ],
+   [
+    1795420850000,
+    1998.37,
+    1998.57
+   ],
+   [
+    1795420950000,
+    2003.42,
+    2003.62
+   ],
+   [
+    1795421050000,
+    2001,
+    2001.2
+   ]
+  ],
+  "bars_status": "ok",
+  "bars": [],
+  "money_per_point_per_lot": {
+   "default": 1,
+   "overrides": []
+  },
+  "post_exit": {
+   "requested": false,
+   "ticks_status": "ok"
+  }
+ },
+ "expected": {
+  "logical": [
+   {
+    "logical_position_id": "1013",
+    "logical_index": 0,
+    "direction": "buy",
+    "open_time_msc": 1795420800000,
+    "close_time_msc": 1795421050000,
+    "deals": [
+     {
+      "ticket": "131",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "132",
+      "entry": "out",
+      "attribution": null
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795420800000,
+      1795421050000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": null,
+     "tp_at_entry": null,
+     "sl_at_entry_source": null,
+     "no_sl_at_entry": true,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": null,
+     "final_tp": null,
+     "initial_risk_points": null
+    },
+    "sl_tp_events": [],
+    "excursion": {
+     "precision": "tick",
+     "price_side": "bid",
+     "mae_points": 178,
+     "mae_price": 1998.37,
+     "mae_time_msc": 1795420850000,
+     "mfe_points": 327,
+     "mfe_price": 2003.42,
+     "mfe_time_msc": 1795420950000,
+     "mae_money_derived": 53.4,
+     "mfe_money_derived": 98.1,
+     "tick_count": 4,
+     "longest_gap_ms": 100000,
+     "segments": [
+      {
+       "from_msc": 1795420800000,
+       "to_msc": 1795421050000,
+       "avg_entry": 2000.15,
+       "open_lots": 0.3,
+       "mae_points": 178,
+       "mfe_points": 327,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 25.5,
+     "commission": 0,
+     "swap": 0,
+     "fee": 0,
+     "net_profit": 25.5
+    },
+    "post_exit": null
+   }
+  ],
+  "open_remainder": false
+ }
+}

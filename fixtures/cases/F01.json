@@ -1,0 +1,216 @@
+{
+ "format": "tm-connector-case/1",
+ "id": "F01",
+ "name": "Entry-minute trap (buy)",
+ "hand_calculation": [
+  "Entry at T+30s. Ticks at T+5s (bid 1990.00) and T+20s (bid 1995.00) are BEFORE the entry and excluded; the M1 bar for that minute has low 1990.00 but is not used because ticks are available.",
+  "Window ticks (bid): 1999.80 (T+30s), 1999.50 (T+40s), 2003.00 (T+100s), 2002.00 (T+240s). Tick at T+250s is after the exit and excluded.",
+  "MAE = 2000.00 − 1999.50 = 0.50 → 50 points. MFE = 2003.00 − 2000.00 = 3.00 → 300 points.",
+  "Money: 50 × 0.10 lots × 1.00 = 5.00; 300 × 0.10 × 1.00 = 30.00. Gaps: 10s, 60s, 140s → longest 140000 ms."
+ ],
+ "input": {
+  "account": {
+   "currency_digits": 2,
+   "margin_mode": "hedging"
+  },
+  "symbol": {
+   "name": "XAUUSD",
+   "digits": 2,
+   "point": 0.01
+  },
+  "deals": [
+   {
+    "ticket": "1",
+    "order": "1",
+    "position_id": "1001",
+    "entry": "in",
+    "type": "buy",
+    "time_msc": 1795420830000,
+    "price": 2000,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "2",
+    "order": "2",
+    "position_id": "1001",
+    "entry": "out",
+    "type": "sell",
+    "time_msc": 1795421040000,
+    "price": 2002,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 20,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   }
+  ],
+  "live_events": [],
+  "ticks_status": "ok",
+  "ticks": [
+   [
+    1795420805000,
+    1990,
+    1990.2
+   ],
+   [
+    1795420820000,
+    1995,
+    1995.2
+   ],
+   [
+    1795420830000,
+    1999.8,
+    2000
+   ],
+   [
+    1795420840000,
+    1999.5,
+    1999.7
+   ],
+   [
+    1795420900000,
+    2003,
+    2003.2
+   ],
+   [
+    1795421040000,
+    2002,
+    2002.2
+   ],
+   [
+    1795421050000,
+    2009,
+    2009.2
+   ]
+  ],
+  "bars_status": "ok",
+  "bars": [
+   [
+    1795420800000,
+    2000,
+    1990,
+    20
+   ],
+   [
+    1795420860000,
+    2003.1,
+    1999.4,
+    20
+   ],
+   [
+    1795420920000,
+    2003,
+    2002,
+    20
+   ],
+   [
+    1795420980000,
+    2002.5,
+    2001.8,
+    20
+   ],
+   [
+    1795421040000,
+    2009,
+    2002,
+    20
+   ]
+  ],
+  "money_per_point_per_lot": {
+   "default": 1,
+   "overrides": []
+  },
+  "post_exit": {
+   "requested": false,
+   "ticks_status": "ok"
+  }
+ },
+ "expected": {
+  "logical": [
+   {
+    "logical_position_id": "1001",
+    "logical_index": 0,
+    "direction": "buy",
+    "open_time_msc": 1795420830000,
+    "close_time_msc": 1795421040000,
+    "deals": [
+     {
+      "ticket": "1",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "2",
+      "entry": "out",
+      "attribution": null
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795420830000,
+      1795421040000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": null,
+     "tp_at_entry": null,
+     "sl_at_entry_source": null,
+     "no_sl_at_entry": true,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": null,
+     "final_tp": null,
+     "initial_risk_points": null
+    },
+    "sl_tp_events": [],
+    "excursion": {
+     "precision": "tick",
+     "price_side": "bid",
+     "mae_points": 50,
+     "mae_price": 1999.5,
+     "mae_time_msc": 1795420840000,
+     "mfe_points": 300,
+     "mfe_price": 2003,
+     "mfe_time_msc": 1795420900000,
+     "mae_money_derived": 5,
+     "mfe_money_derived": 30,
+     "tick_count": 4,
+     "longest_gap_ms": 140000,
+     "segments": [
+      {
+       "from_msc": 1795420830000,
+       "to_msc": 1795421040000,
+       "avg_entry": 2000,
+       "open_lots": 0.1,
+       "mae_points": 50,
+       "mfe_points": 300,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 20,
+     "commission": 0,
+     "swap": 0,
+     "fee": 0,
+     "net_profit": 20
+    },
+    "post_exit": null
+   }
+  ],
+  "open_remainder": false
+ }
+}

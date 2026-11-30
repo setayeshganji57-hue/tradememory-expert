@@ -1,0 +1,189 @@
+{
+ "format": "tm-connector-case/1",
+ "id": "F18",
+ "name": "Missing ticks while the market was open → 'tick_with_gaps'",
+ "hand_calculation": [
+  "Buy 0.10 at 2000.00; ticks at T, T+100s and T+700s only. The 600000 ms gap contains an M1 bar at T+300s that lies fully inside it, so the market traded there and local ticks are missing → 'tick_with_gaps'.",
+  "The bar at T+660s overlaps the gap's end and does not by itself prove missing ticks; the bar at T+300s does.",
+  "The values still come from ticks (MAE 20, MFE 200); the bar's low 1990.00 is NOT used. Money 2.00 / 20.00."
+ ],
+ "input": {
+  "account": {
+   "currency_digits": 2,
+   "margin_mode": "hedging"
+  },
+  "symbol": {
+   "name": "XAUUSD",
+   "digits": 2,
+   "point": 0.01
+  },
+  "deals": [
+   {
+    "ticket": "181",
+    "order": "181",
+    "position_id": "1018",
+    "entry": "in",
+    "type": "buy",
+    "time_msc": 1795420800000,
+    "price": 2000,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "182",
+    "order": "182",
+    "position_id": "1018",
+    "entry": "out",
+    "type": "sell",
+    "time_msc": 1795421500000,
+    "price": 2002,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 20,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   }
+  ],
+  "live_events": [],
+  "ticks_status": "ok",
+  "ticks": [
+   [
+    1795420800000,
+    1999.8,
+    2000
+   ],
+   [
+    1795420900000,
+    2001,
+    2001.2
+   ],
+   [
+    1795421500000,
+    2002,
+    2002.2
+   ]
+  ],
+  "bars_status": "ok",
+  "bars": [
+   [
+    1795420800000,
+    2000.1,
+    1999.7,
+    20
+   ],
+   [
+    1795420860000,
+    2001.1,
+    2000.9,
+    20
+   ],
+   [
+    1795421100000,
+    1992,
+    1990,
+    20
+   ],
+   [
+    1795421460000,
+    2002.1,
+    2001.9,
+    20
+   ]
+  ],
+  "money_per_point_per_lot": {
+   "default": 1,
+   "overrides": []
+  },
+  "post_exit": {
+   "requested": false,
+   "ticks_status": "ok"
+  }
+ },
+ "expected": {
+  "logical": [
+   {
+    "logical_position_id": "1018",
+    "logical_index": 0,
+    "direction": "buy",
+    "open_time_msc": 1795420800000,
+    "close_time_msc": 1795421500000,
+    "deals": [
+     {
+      "ticket": "181",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "182",
+      "entry": "out",
+      "attribution": null
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795420800000,
+      1795421500000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": null,
+     "tp_at_entry": null,
+     "sl_at_entry_source": null,
+     "no_sl_at_entry": true,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": null,
+     "final_tp": null,
+     "initial_risk_points": null
+    },
+    "sl_tp_events": [],
+    "excursion": {
+     "precision": "tick_with_gaps",
+     "price_side": "bid",
+     "mae_points": 20,
+     "mae_price": 1999.8,
+     "mae_time_msc": 1795420800000,
+     "mfe_points": 200,
+     "mfe_price": 2002,
+     "mfe_time_msc": 1795421500000,
+     "mae_money_derived": 2,
+     "mfe_money_derived": 20,
+     "tick_count": 3,
+     "longest_gap_ms": 600000,
+     "segments": [
+      {
+       "from_msc": 1795420800000,
+       "to_msc": 1795421500000,
+       "avg_entry": 2000,
+       "open_lots": 0.1,
+       "mae_points": 20,
+       "mfe_points": 200,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 20,
+     "commission": 0,
+     "swap": 0,
+     "fee": 0,
+     "net_profit": 20
+    },
+    "post_exit": null
+   }
+  ],
+  "open_remainder": false
+ }
+}

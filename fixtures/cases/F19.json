@@ -1,0 +1,206 @@
+{
+ "format": "tm-connector-case/1",
+ "id": "F19",
+ "name": "No price data at all → 'unavailable' (null, never 0)",
+ "hand_calculation": [
+  "Ticks AND M1 bars both failed. Every excursion number is null (unknown), tick_count 0. The segment structure (time range, entry, lots) is still known.",
+  "Post-exit: TP 2005.00 was set but cannot be checked → 'unknown' (not 'no'); no SL → 'not_applicable'; first hit 'unknown'."
+ ],
+ "input": {
+  "account": {
+   "currency_digits": 2,
+   "margin_mode": "hedging"
+  },
+  "symbol": {
+   "name": "XAUUSD",
+   "digits": 2,
+   "point": 0.01
+  },
+  "deals": [
+   {
+    "ticket": "191",
+    "order": "191",
+    "position_id": "1019",
+    "entry": "in",
+    "type": "buy",
+    "time_msc": 1795420800000,
+    "price": 2000,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": null,
+    "tp": 2005,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "192",
+    "order": "192",
+    "position_id": "1019",
+    "entry": "out",
+    "type": "sell",
+    "time_msc": 1795420860000,
+    "price": 2001,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 10,
+    "reason": "client",
+    "sl": null,
+    "tp": 2005,
+    "magic": "0",
+    "comment": ""
+   }
+  ],
+  "live_events": [],
+  "ticks_status": "failed",
+  "ticks": [],
+  "bars_status": "failed",
+  "bars": [],
+  "money_per_point_per_lot": {
+   "default": 1,
+   "overrides": []
+  },
+  "post_exit": {
+   "requested": true,
+   "ticks_status": "failed"
+  }
+ },
+ "expected": {
+  "logical": [
+   {
+    "logical_position_id": "1019",
+    "logical_index": 0,
+    "direction": "buy",
+    "open_time_msc": 1795420800000,
+    "close_time_msc": 1795420860000,
+    "deals": [
+     {
+      "ticket": "191",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "192",
+      "entry": "out",
+      "attribution": null
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795420800000,
+      1795420860000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": null,
+     "tp_at_entry": 2005,
+     "sl_at_entry_source": null,
+     "no_sl_at_entry": true,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": null,
+     "final_tp": 2005,
+     "initial_risk_points": null
+    },
+    "sl_tp_events": [],
+    "excursion": {
+     "precision": "unavailable",
+     "price_side": "bid",
+     "mae_points": null,
+     "mae_price": null,
+     "mae_time_msc": null,
+     "mfe_points": null,
+     "mfe_price": null,
+     "mfe_time_msc": null,
+     "mae_money_derived": null,
+     "mfe_money_derived": null,
+     "tick_count": 0,
+     "longest_gap_ms": null,
+     "segments": [
+      {
+       "from_msc": 1795420800000,
+       "to_msc": 1795420860000,
+       "avg_entry": 2000,
+       "open_lots": 0.1,
+       "mae_points": null,
+       "mfe_points": null,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 10,
+     "commission": 0,
+     "swap": 0,
+     "fee": 0,
+     "net_profit": 10
+    },
+    "post_exit": {
+     "reference_price": 2001,
+     "price_side": "bid",
+     "windows": [
+      {
+       "minutes": 15,
+       "from_msc": 1795420860001,
+       "to_msc": 1795421760000,
+       "precision": "unavailable",
+       "tick_count": 0,
+       "best_price": null,
+       "best_time_msc": null,
+       "worst_price": null,
+       "worst_time_msc": null,
+       "tp_level": 2005,
+       "sl_level": null,
+       "tp_would_hit": "unknown",
+       "tp_hit_time_msc": null,
+       "sl_would_hit": "not_applicable",
+       "sl_hit_time_msc": null,
+       "first_hit": "unknown"
+      },
+      {
+       "minutes": 60,
+       "from_msc": 1795420860001,
+       "to_msc": 1795424460000,
+       "precision": "unavailable",
+       "tick_count": 0,
+       "best_price": null,
+       "best_time_msc": null,
+       "worst_price": null,
+       "worst_time_msc": null,
+       "tp_level": 2005,
+       "sl_level": null,
+       "tp_would_hit": "unknown",
+       "tp_hit_time_msc": null,
+       "sl_would_hit": "not_applicable",
+       "sl_hit_time_msc": null,
+       "first_hit": "unknown"
+      },
+      {
+       "minutes": 240,
+       "from_msc": 1795420860001,
+       "to_msc": 1795435260000,
+       "precision": "unavailable",
+       "tick_count": 0,
+       "best_price": null,
+       "best_time_msc": null,
+       "worst_price": null,
+       "worst_time_msc": null,
+       "tp_level": 2005,
+       "sl_level": null,
+       "tp_would_hit": "unknown",
+       "tp_hit_time_msc": null,
+       "sl_would_hit": "not_applicable",
+       "sl_hit_time_msc": null,
+       "first_hit": "unknown"
+      }
+     ]
+    }
+   }
+  ],
+  "open_remainder": false
+ }
+}

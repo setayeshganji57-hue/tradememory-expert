@@ -1,0 +1,220 @@
+{
+ "format": "tm-connector-case/1",
+ "id": "F10",
+ "name": "Weekend gap (market closed: still 'tick')",
+ "hand_calculation": [
+  "Buy 0.10 at 2000.00 on the last trading evening; closed at 2008.00 two days later.",
+  "The 172 800 000 ms weekend gap has NO M1 bar fully inside it (the market was closed), so it does not count as missing data: precision 'tick'.",
+  "Min bid 1998.00 (T+300s) → MAE 200. Max bid 2010.00 (Monday gap-up) → MFE 1000. Money 20.00 / 100.00.",
+  "The trade spans three server days → three daily chunks, split at server midnight. Net 80.00 − 2.50 swap = 77.50."
+ ],
+ "input": {
+  "account": {
+   "currency_digits": 2,
+   "margin_mode": "hedging"
+  },
+  "symbol": {
+   "name": "XAUUSD",
+   "digits": 2,
+   "point": 0.01
+  },
+  "deals": [
+   {
+    "ticket": "91",
+    "order": "91",
+    "position_id": "1010",
+    "entry": "in",
+    "type": "buy",
+    "time_msc": 1795420800000,
+    "price": 2000,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "92",
+    "order": "92",
+    "position_id": "1010",
+    "entry": "out",
+    "type": "sell",
+    "time_msc": 1795594320000,
+    "price": 2008,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": -2.5,
+    "fee": 0,
+    "profit": 80,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   }
+  ],
+  "live_events": [],
+  "ticks_status": "ok",
+  "ticks": [
+   [
+    1795420800000,
+    1999.8,
+    2000
+   ],
+   [
+    1795421100000,
+    1998,
+    1998.2
+   ],
+   [
+    1795421400000,
+    1999,
+    1999.2
+   ],
+   [
+    1795594200000,
+    2010,
+    2010.3
+   ],
+   [
+    1795594320000,
+    2008,
+    2008.3
+   ]
+  ],
+  "bars_status": "ok",
+  "bars": [
+   [
+    1795420800000,
+    2000,
+    1999.7,
+    20
+   ],
+   [
+    1795421100000,
+    1998.5,
+    1998,
+    20
+   ],
+   [
+    1795421400000,
+    1999.2,
+    1999,
+    20
+   ],
+   [
+    1795594200000,
+    2010.2,
+    2009.5,
+    30
+   ],
+   [
+    1795594260000,
+    2009.8,
+    2008.5,
+    30
+   ],
+   [
+    1795594320000,
+    2008.4,
+    2007.9,
+    30
+   ]
+  ],
+  "money_per_point_per_lot": {
+   "default": 1,
+   "overrides": []
+  },
+  "post_exit": {
+   "requested": false,
+   "ticks_status": "ok"
+  }
+ },
+ "expected": {
+  "logical": [
+   {
+    "logical_position_id": "1010",
+    "logical_index": 0,
+    "direction": "buy",
+    "open_time_msc": 1795420800000,
+    "close_time_msc": 1795594320000,
+    "deals": [
+     {
+      "ticket": "91",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "92",
+      "entry": "out",
+      "attribution": null
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795420800000,
+      1795478399999
+     ],
+     [
+      1795478400000,
+      1795564799999
+     ],
+     [
+      1795564800000,
+      1795594320000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": null,
+     "tp_at_entry": null,
+     "sl_at_entry_source": null,
+     "no_sl_at_entry": true,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": null,
+     "final_tp": null,
+     "initial_risk_points": null
+    },
+    "sl_tp_events": [],
+    "excursion": {
+     "precision": "tick",
+     "price_side": "bid",
+     "mae_points": 200,
+     "mae_price": 1998,
+     "mae_time_msc": 1795421100000,
+     "mfe_points": 1000,
+     "mfe_price": 2010,
+     "mfe_time_msc": 1795594200000,
+     "mae_money_derived": 20,
+     "mfe_money_derived": 100,
+     "tick_count": 5,
+     "longest_gap_ms": 172800000,
+     "segments": [
+      {
+       "from_msc": 1795420800000,
+       "to_msc": 1795594320000,
+       "avg_entry": 2000,
+       "open_lots": 0.1,
+       "mae_points": 200,
+       "mfe_points": 1000,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 80,
+     "commission": 0,
+     "swap": -2.5,
+     "fee": 0,
+     "net_profit": 77.5
+    },
+    "post_exit": null
+   }
+  ],
+  "open_remainder": false
+ }
+}

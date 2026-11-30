@@ -1,0 +1,558 @@
+//+------------------------------------------------------------------+
+//| TradeMemory Expert - the on-chart dashboard (E1).                 |
+//|                                                                    |
+//| A button toggles a table of all rebuilt positions (newest first,  |
+//| in pages). Clicking a row opens its details. Unknown values are   |
+//| shown blank. Only chart objects are used; nothing here trades.    |
+//| Object texts are kept under 63 characters (MT5 label limit).      |
+//+------------------------------------------------------------------+
+#ifndef TMX_DASHBOARD_MQH
+#define TMX_DASHBOARD_MQH
+
+#include <TradeMemoryExpert\Types.mqh>
+#include <TradeMemoryExpert\Json.mqh>
+#include <TradeMemoryExpert\Rebuild.mqh>
+#include <TradeMemoryExpert\Rows.mqh>
+#include <TradeMemoryExpert\Export.mqh>
+
+#define TMX_PREFIX     "TMX_"
+#define TMX_TOGGLE     "TMX_toggle"
+#define TMX_BG         C'11,31,58'
+#define TMX_BG_ALT     C'17,42,77'
+#define TMX_BG_HEAD    C'22,52,92'
+#define TMX_BORDER     C'45,80,125'
+#define TMX_ACCENT     C'56,189,248'
+#define TMX_TEXT       C'226,232,240'
+#define TMX_MUTED      C'148,163,184'
+#define TMX_POS        C'74,222,128'
+#define TMX_NEG        C'248,113,113'
+#define TMX_NCOLS      17
+
+//+------------------------------------------------------------------+
+//| Formatting: unknown -> blank                                      |
+//+------------------------------------------------------------------+
+string TMXFmt(const double v,const int dp)
+  {
+   if(TMIsNull(v))
+      return("");
+   return(DoubleToString(v,dp));
+  }
+
+string TMXFmtL(const long v)
+  {
+   if(v==LONG_MIN)
+      return("");
+   return(IntegerToString(v));
+  }
+
+string TMXTime(const long server_msc,const bool seconds)
+  {
+   if(server_msc==LONG_MIN)
+      return("");
+   return(TimeToString((datetime)(server_msc/1000),seconds ? TIME_DATE|TIME_SECONDS : TIME_DATE|TIME_MINUTES));
+  }
+
+string TMXClock(const long server_msc)
+  {
+   if(server_msc==LONG_MIN)
+      return("");
+   return(TimeToString((datetime)(server_msc/1000),TIME_SECONDS));
+  }
+
+string TMXPrecisionLabel(const string p)
+  {
+   if(p=="tick")
+      return("ticks");
+   if(p=="tick_with_gaps")
+      return("ticks (gaps)");
+   if(p=="m1_estimated")
+      return("M1 estimate");
+   if(p=="unavailable")
+      return("no price data");
+   return(p);
+  }
+
+string TMXCut(const string s)
+  {
+   if(StringLen(s)<=62)
+      return(s);
+   return(StringSubstr(s,0,61)+"~");
+  }
+
+//+------------------------------------------------------------------+
+//| Chart-object helpers                                              |
+//+------------------------------------------------------------------+
+void TMXRect(const string name,const int x,const int y,const int w,const int h,const color bg,const color border)
+  {
+   if(ObjectFind(0,name)<0 && !ObjectCreate(0,name,OBJ_RECTANGLE_LABEL,0,0,0))
+      return;
+   ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
+   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
+   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
+   ObjectSetInteger(0,name,OBJPROP_XSIZE,w);
+   ObjectSetInteger(0,name,OBJPROP_YSIZE,h);
+   ObjectSetInteger(0,name,OBJPROP_BGCOLOR,bg);
+   ObjectSetInteger(0,name,OBJPROP_BORDER_TYPE,BORDER_FLAT);
+   ObjectSetInteger(0,name,OBJPROP_COLOR,border);
+   ObjectSetInteger(0,name,OBJPROP_BACK,false);
+   ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
+   ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
+   ObjectSetInteger(0,name,OBJPROP_ZORDER,10);
+  }
+
+void TMXLabel(const string name,const int x,const int y,const string text,const color clr,const int size,const bool right_align)
+  {
+   if(ObjectFind(0,name)<0 && !ObjectCreate(0,name,OBJ_LABEL,0,0,0))
+      return;
+   ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
+   ObjectSetInteger(0,name,OBJPROP_ANCHOR,right_align ? ANCHOR_RIGHT_UPPER : ANCHOR_LEFT_UPPER);
+   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
+   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
+   ObjectSetString(0,name,OBJPROP_TEXT,TMXCut(text));
+   ObjectSetString(0,name,OBJPROP_FONT,"Arial");
+   ObjectSetInteger(0,name,OBJPROP_FONTSIZE,size);
+   ObjectSetInteger(0,name,OBJPROP_COLOR,clr);
+   ObjectSetInteger(0,name,OBJPROP_BACK,false);
+   ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
+   ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
+   ObjectSetInteger(0,name,OBJPROP_ZORDER,11);
+  }
+
+void TMXButton(const string name,const int x,const int y,const int w,const int h,const string text,const color bg,const color fg,const int size)
+  {
+   if(ObjectFind(0,name)<0 && !ObjectCreate(0,name,OBJ_BUTTON,0,0,0))
+      return;
+   ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
+   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
+   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
+   ObjectSetInteger(0,name,OBJPROP_XSIZE,w);
+   ObjectSetInteger(0,name,OBJPROP_YSIZE,h);
+   ObjectSetString(0,name,OBJPROP_TEXT,TMXCut(text));
+   ObjectSetString(0,name,OBJPROP_FONT,"Arial");
+   ObjectSetInteger(0,name,OBJPROP_FONTSIZE,size);
+   ObjectSetInteger(0,name,OBJPROP_COLOR,fg);
+   ObjectSetInteger(0,name,OBJPROP_BGCOLOR,bg);
+   ObjectSetInteger(0,name,OBJPROP_BORDER_COLOR,TMX_BORDER);
+   ObjectSetInteger(0,name,OBJPROP_STATE,false);
+   ObjectSetInteger(0,name,OBJPROP_BACK,false);
+   ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
+   ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
+   ObjectSetInteger(0,name,OBJPROP_ZORDER,12);
+  }
+
+//+------------------------------------------------------------------+
+//| The dashboard                                                     |
+//+------------------------------------------------------------------+
+class CTMXDashboard
+  {
+public:
+   bool              visible;
+   string            status;
+   bool              show_pips;
+   int               font_size;
+   int               top;
+
+private:
+   int               m_titles_w[TMX_NCOLS];
+   string            m_titles[TMX_NCOLS];
+   bool              m_right[TMX_NCOLS];
+   int               m_page;
+   int               m_detail;       // index into the display order, -1 = table
+   int               m_rows_per_page;
+   int               m_x0;
+   int               m_y0;
+   int               m_w;
+   int               m_h;
+
+   int               Clamp(const int v,const int lo,const int hi)
+     {
+      if(v<lo)
+         return(lo);
+      if(v>hi)
+         return(hi);
+      return(v);
+     }
+
+   void              SetColumns(void)
+     {
+      string titles[TMX_NCOLS]= {"Position","Symbol","Side","Opened (server)","Held min","Lots","Net P/L",
+                                 "MAE","MAE money","MFE","MFE money","Exit eff %","R","SL at entry","TP at entry","SL/TP chg","Price data"
+                                };
+      int widths[TMX_NCOLS]= {95,85,42,125,62,50,75,62,72,62,72,72,48,85,85,64,100};
+      bool right[TMX_NCOLS]= {false,false,false,false,true,true,true,true,true,true,true,true,true,true,true,true,false};
+      for(int i=0; i<TMX_NCOLS; i++)
+        {
+         m_titles[i]=titles[i];
+         m_titles_w[i]=widths[i];
+         m_right[i]=right[i];
+        }
+     }
+
+   string            Cell(TMXRow &row,const int col,const bool show_pips,color &clr)
+     {
+      clr=TMX_TEXT;
+      if(col==0)
+         return(row.id);
+      if(col==1)
+         return(row.symbol);
+      if(col==2)
+        {
+         clr=(row.direction==TM_BUY ? TMX_POS : TMX_NEG);
+         return(row.direction==TM_BUY ? "BUY" : "SELL");
+        }
+      if(col==3)
+         return(TMXTime(row.open_srv,false));
+      if(col==4)
+         return(TMXFmt(row.duration,1));
+      if(col==5)
+         return(TMXFmt(row.lots,2));
+      if(col==6)
+        {
+         if(!TMIsNull(row.net))
+            clr=(row.net>=0.0 ? TMX_POS : TMX_NEG);
+         return(TMXFmt(row.net,row.cd));
+        }
+      if(col==7)
+         return(show_pips ? TMXFmt(row.mae_pips,1) : TMXFmtL(row.mae_pts));
+      if(col==8)
+         return(TMXFmt(row.mae_money,row.cd));
+      if(col==9)
+         return(show_pips ? TMXFmt(row.mfe_pips,1) : TMXFmtL(row.mfe_pts));
+      if(col==10)
+         return(TMXFmt(row.mfe_money,row.cd));
+      if(col==11)
+         return(TMXFmt(row.eff,1));
+      if(col==12)
+         return(TMXFmt(row.r,2));
+      if(col==13)
+         return(TMXFmt(row.sl_entry,row.digits));
+      if(col==14)
+         return(TMXFmt(row.tp_entry,row.digits));
+      if(col==15)
+         return(IntegerToString(row.changes));
+      clr=(row.precision=="tick" ? TMX_TEXT : TMX_MUTED);
+      return(TMXPrecisionLabel(row.precision));
+     }
+
+   //--- detail lines: key/value pairs
+   string            m_keys[];
+   string            m_vals[];
+   void              Add(const string k,const string v)
+     {
+      int n=ArraySize(m_keys);
+      ArrayResize(m_keys,n+1);
+      ArrayResize(m_vals,n+1);
+      m_keys[n]=k;
+      m_vals[n]=v;
+     }
+
+   string            Join(const string a,const string b)
+     {
+      if(a=="")
+         return(b);
+      if(b=="")
+         return(a);
+      return(a+" | "+b);
+     }
+
+   string            Excursion(const long pts,const double money,const double pip,const double minutes,const string price,const string ccy,const int cd)
+     {
+      if(pts==LONG_MIN)
+         return("");
+      string s=IntegerToString(pts)+" pts";
+      if(!TMIsNull(money))
+         s=Join(s,DoubleToString(money,cd)+" "+ccy);
+      if(!TMIsNull(pip))
+         s=Join(s,DoubleToString(pip,1)+" pip");
+      if(!TMIsNull(minutes))
+         s=Join(s,"after "+DoubleToString(minutes,1)+" min");
+      if(price!="")
+         s=Join(s,"at "+price);
+      return(s);
+     }
+
+   void              BuildDetail(TMXRow &row)
+     {
+      ArrayResize(m_keys,0);
+      ArrayResize(m_vals,0);
+      int dg=row.digits;
+      Add("Position",row.id);
+      Add("Symbol / side / size",row.symbol+"  "+(row.direction==TM_BUY ? "BUY" : "SELL")+"  "+TMXFmt(row.lots,2)+" lots");
+      Add("Opened (server time)",TMXTime(row.open_srv,true));
+      Add("Closed (server time)",TMXTime(row.close_srv,true));
+      Add("Held",TMXFmt(row.duration,1)+" min");
+      Add("Net P/L",TMXFmt(row.net,row.cd)+" "+row.currency);
+      Add("Entry / exit price",TMXFmt(row.entry_vwap,dg)+"  ->  "+TMXFmt(row.exit_vwap,dg));
+      string result=IntegerToString(row.realized_pts)+" pts";
+      if(!TMIsNull(row.realized_pips))
+         result=Join(result,DoubleToString(row.realized_pips,1)+" pip");
+      Add("Result",result);
+
+      // Everything else comes from the saved record.
+      string text="";
+      string err="";
+      CTMJsonParser parser;
+      CTMJson *rec=NULL;
+      if(TMReadTextFile(row.file,text))
+         rec=parser.Parse(text,err);
+      if(rec==NULL)
+        {
+         Add("Details","could not read the saved record");
+         return;
+        }
+      long off=TMJLong(rec.Get("server_utc_offset_sec"))*1000;
+      CTMJson *ex=rec.Get("excursion");
+      CTMJson *risk=rec.Get("risk");
+      CTMJson *totals=rec.Get("totals");
+
+      Add("Costs","gross "+TMXFmt(TMJDouble(totals.Get("gross_profit")),row.cd)+" | commission "+TMXFmt(TMJDouble(totals.Get("commission")),row.cd)+
+          " | swap "+TMXFmt(TMJDouble(totals.Get("swap")),row.cd)+" | fee "+TMXFmt(TMJDouble(totals.Get("fee")),row.cd));
+      Add("MAE (worst point)",Excursion(row.mae_pts,row.mae_money,row.mae_pips,row.mae_min,TMXFmt(TMJDouble(ex.Get("mae_price")),dg),row.currency,row.cd));
+      Add("MFE (best point)",Excursion(row.mfe_pts,row.mfe_money,row.mfe_pips,row.mfe_min,TMXFmt(TMJDouble(ex.Get("mfe_price")),dg),row.currency,row.cd));
+      Add("Exit efficiency",TMIsNull(row.eff) ? "" : DoubleToString(row.eff,1)+" % of the MFE kept");
+      Add("R multiple",TMXFmt(row.r,2));
+      string slsrc=TMJString(risk.Get("sl_at_entry_source"));
+      string sl_entry=TMXFmt(row.sl_entry,dg);
+      if(slsrc=="live")
+         sl_entry+="  (added "+TMXFmt(TMJDouble(risk.Get("sl_set_seconds_after_entry")),1)+" s after entry)";
+      Add("SL at entry",TMJBool(risk.Get("no_sl_at_entry")) && slsrc!="live" ? "none" : sl_entry);
+      Add("TP at entry",TMIsNull(row.tp_entry) ? "none" : TMXFmt(row.tp_entry,dg));
+      Add("SL / TP at close",(TMIsNull(row.sl_final) ? "none" : TMXFmt(row.sl_final,dg))+"  /  "+(TMIsNull(row.tp_final) ? "none" : TMXFmt(row.tp_final,dg)));
+      Add("Initial risk",TMXFmtL(TMJLong(risk.Get("initial_risk_points")))=="" ? "" : TMXFmtL(TMJLong(risk.Get("initial_risk_points")))+" pts");
+
+      CTMJson *events=rec.Get("sl_tp_events");
+      int ne=(events==NULL ? 0 : events.Size());
+      Add("SL/TP changes",IntegerToString(ne)+(row.complete ? "" : "  (only those visible in history)"));
+      for(int i=0; i<ne && i<8; i++)
+        {
+         CTMJson *e=events.At(i);
+         string what="";
+         double os=TMJDouble(e.Get("old_sl"));
+         double ns=TMJDouble(e.Get("new_sl"));
+         double ot=TMJDouble(e.Get("old_tp"));
+         double nt=TMJDouble(e.Get("new_tp"));
+         if(!TMSameLevel(os,ns))
+            what=Join(what,"SL "+(TMIsNull(os) ? "none" : TMXFmt(os,dg))+" -> "+(TMIsNull(ns) ? "none" : TMXFmt(ns,dg)));
+         if(!TMSameLevel(ot,nt))
+            what=Join(what,"TP "+(TMIsNull(ot) ? "none" : TMXFmt(ot,dg))+" -> "+(TMIsNull(nt) ? "none" : TMXFmt(nt,dg)));
+         string src=TMJString(e.Get("source"));
+         Add("   "+TMXClock(TMJLong(e.Get("time_msc"))+off)+(src=="history" ? " (by)" : ""),what);
+        }
+
+      string pd=TMXPrecisionLabel(row.precision);
+      long tc=TMJLong(ex.Get("tick_count"));
+      long gap=TMJLong(ex.Get("longest_gap_ms"));
+      if(row.precision=="tick" || row.precision=="tick_with_gaps")
+         pd+="  |  "+IntegerToString(tc)+" ticks  |  longest gap "+(gap==LONG_MIN ? "" : IntegerToString(gap/1000)+" s");
+      Add("Price data",pd);
+
+      CTMJson *deals=rec.Get("deals");
+      Add("Deals",IntegerToString(deals.Size()));
+      for(int i=0; i<deals.Size() && i<8; i++)
+        {
+         CTMJson *d=deals.At(i);
+         CTMJson *attr=d.Get("attribution");
+         double vol=(TMJIsNull(attr) ? TMJDouble(d.Get("volume")) : TMJDouble(attr.Get("volume")));
+         Add("   "+TMJString(d.Get("entry"))+"  "+TMXClock(TMJLong(d.Get("time_msc"))+off),
+             TMXFmt(vol,2)+" @ "+TMXFmt(TMJDouble(d.Get("price")),dg)+"  P/L "+TMXFmt(TMJDouble(d.Get("profit")),row.cd)+"  "+TMJString(d.Get("reason")));
+        }
+
+      CTMJson *post=rec.Get("post_exit");
+      if(TMJIsNull(post))
+         Add("After the exit","available 4 h after the close (keep the expert running)");
+      else
+        {
+         CTMJson *w=post.Get("windows");
+         for(int i=0; i<w.Size(); i++)
+           {
+            CTMJson *win=w.At(i);
+            string s="best "+TMXFmt(TMJDouble(win.Get("best_price")),dg)+" | worst "+TMXFmt(TMJDouble(win.Get("worst_price")),dg);
+            s+=" | TP "+TMJString(win.Get("tp_would_hit"))+" | SL "+TMJString(win.Get("sl_would_hit"));
+            Add("After exit "+IntegerToString(TMJInt(win.Get("minutes")))+" min",s);
+           }
+        }
+      if(!row.complete)
+         Add("SL/TP moves","not recorded live yet (coming in the next version)");
+      delete rec;
+     }
+
+   void              RenderDetail(TMXRow &row,const int line_h)
+     {
+      TMXButton("TMX_back",m_x0+m_w-90,m_y0+4,80,line_h-4,"< Back",TMX_BG_HEAD,TMX_TEXT,font_size);
+      BuildDetail(row);
+      int key_w=190;
+      int col_w=(m_w-20)/2;
+      int y0=m_y0+line_h+12;
+      int rows_fit=(m_h-(line_h+16))/line_h;
+      if(rows_fit<1)
+         rows_fit=1;
+      for(int i=0; i<ArraySize(m_keys); i++)
+        {
+         int col=i/rows_fit;
+         if(col>1)
+            break;
+         int xk=m_x0+10+col*col_w;
+         int y=y0+(i%rows_fit)*line_h;
+         TMXLabel("TMX_k"+IntegerToString(i),xk,y,m_keys[i],TMX_MUTED,font_size,false);
+         TMXLabel("TMX_v"+IntegerToString(i),xk+key_w,y,m_vals[i],TMX_TEXT,font_size,false);
+        }
+     }
+
+public:
+                     CTMXDashboard(void)
+     {
+      SetColumns();
+      visible=true;
+      status="";
+      show_pips=false;
+      font_size=9;
+      top=90;
+      m_page=0;
+      m_detail=-1;
+      m_rows_per_page=10;
+      m_x0=6;
+      m_y0=90;
+      m_w=800;
+      m_h=400;
+     }
+
+   void              Destroy(void)
+     {
+      ObjectsDeleteAll(0,TMX_PREFIX);
+      ChartRedraw(0);
+     }
+
+   void              Render(TMXRow &rows[],const int &order[])
+     {
+      ObjectsDeleteAll(0,TMX_PREFIX);
+      int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+      int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+      int fs=font_size;
+      int line_h=fs*2+5;
+      TMXButton(TMX_TOGGLE,cw-190,20,120,22,visible ? "Hide table" : "TradeMemory table",TMX_BG_HEAD,TMX_TEXT,fs);
+      if(!visible)
+        {
+         ChartRedraw(0);
+         return;
+        }
+      m_x0=6;
+      m_y0=top;
+      m_w=cw-m_x0-12;
+      m_h=ch-m_y0-6;
+      if(m_w<300 || m_h<5*line_h)
+        {
+         ChartRedraw(0);
+         return;
+        }
+      TMXRect("TMX_panel",m_x0,m_y0,m_w,m_h,TMX_BG,TMX_BORDER);
+      TMXLabel("TMX_title",m_x0+10,m_y0+6,"TradeMemory Expert "+TM_CONNECTOR_VERSION,TMX_ACCENT,fs+1,false);
+      TMXLabel("TMX_status",m_x0+230,m_y0+8,status,TMX_MUTED,fs,false);
+
+      int n=ArraySize(order);
+      if(m_detail>=0 && m_detail<n)
+        {
+         RenderDetail(rows[order[m_detail]],line_h);
+         ChartRedraw(0);
+         return;
+        }
+      m_detail=-1;
+
+      int head_y=m_y0+line_h+10;
+      m_rows_per_page=(m_h-(line_h+10)-line_h-8)/line_h;
+      if(m_rows_per_page<1)
+         m_rows_per_page=1;
+      int pages=(n+m_rows_per_page-1)/m_rows_per_page;
+      if(pages<1)
+         pages=1;
+      m_page=Clamp(m_page,0,pages-1);
+
+      TMXButton("TMX_prev",m_x0+m_w-230,m_y0+4,60,line_h-4,"< Prev",TMX_BG_HEAD,TMX_TEXT,fs);
+      TMXLabel("TMX_page",m_x0+m_w-160,m_y0+8,"Page "+IntegerToString(m_page+1)+" / "+IntegerToString(pages),TMX_MUTED,fs,false);
+      TMXButton("TMX_next",m_x0+m_w-70,m_y0+4,60,line_h-4,"Next >",TMX_BG_HEAD,TMX_TEXT,fs);
+
+      TMXRect("TMX_head",m_x0+1,head_y,m_w-2,line_h,TMX_BG_HEAD,TMX_BG_HEAD);
+      int x=m_x0+8;
+      for(int c=0; c<TMX_NCOLS; c++)
+        {
+         string title=m_titles[c];
+         if((c==7 || c==9) && show_pips)
+            title+=" pip";
+         else
+            if(c==7 || c==9)
+               title+=" pts";
+         int tx=(m_right[c] ? x+m_titles_w[c]-8 : x);
+         TMXLabel("TMX_h"+IntegerToString(c),tx,head_y+4,title,TMX_ACCENT,fs,m_right[c]);
+         x+=m_titles_w[c];
+        }
+
+      if(n==0)
+        {
+         TMXLabel("TMX_empty",m_x0+10,head_y+line_h+8,"No closed positions yet. Rebuilt positions appear here.",TMX_MUTED,fs,false);
+         ChartRedraw(0);
+         return;
+        }
+      int first=m_page*m_rows_per_page;
+      for(int i=0; i<m_rows_per_page && first+i<n; i++)
+        {
+         int y=head_y+line_h*(i+1);
+         string rid="TMX_r"+IntegerToString(i);
+         TMXRect(rid+"_bg",m_x0+1,y,m_w-2,line_h,(i%2==0 ? TMX_BG : TMX_BG_ALT),(i%2==0 ? TMX_BG : TMX_BG_ALT));
+         x=m_x0+8;
+         for(int c=0; c<TMX_NCOLS; c++)
+           {
+            color clr=TMX_TEXT;
+            string txt=Cell(rows[order[first+i]],c,show_pips,clr);
+            int tx=(m_right[c] ? x+m_titles_w[c]-8 : x);
+            TMXLabel(rid+"_c"+IntegerToString(c),tx,y+4,txt,clr,fs,m_right[c]);
+            x+=m_titles_w[c];
+           }
+        }
+      TMXLabel("TMX_hint",m_x0+10,m_y0+m_h-line_h+2,"Click a row for details. Blank = not available.",TMX_MUTED,fs-1,false);
+      ChartRedraw(0);
+     }
+
+   /** Returns true when the dashboard must be drawn again. */
+   bool              OnClick(const string name,const int count)
+     {
+      if(StringFind(name,TMX_PREFIX)!=0)
+         return(false);
+      if(name==TMX_TOGGLE)
+        {
+         visible=!visible;
+         return(true);
+        }
+      if(name=="TMX_prev")
+        {
+         m_page--;
+         return(true);
+        }
+      if(name=="TMX_next")
+        {
+         m_page++;
+         return(true);
+        }
+      if(name=="TMX_back")
+        {
+         m_detail=-1;
+         return(true);
+        }
+      if(m_detail<0 && StringFind(name,"TMX_r")==0)
+        {
+         int us=StringFind(name,"_",5);
+         if(us>5)
+           {
+            int i=(int)StringToInteger(StringSubstr(name,5,us-5));
+            int idx=m_page*m_rows_per_page+i;
+            if(idx>=0 && idx<count)
+              {
+               m_detail=idx;
+               return(true);
+              }
+           }
+        }
+      return(false);
+     }
+  };
+
+#endif
+//+------------------------------------------------------------------+

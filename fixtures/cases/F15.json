@@ -1,0 +1,259 @@
+{
+ "format": "tm-connector-case/1",
+ "id": "F15",
+ "name": "M1 fallback (sell), including post-exit on M1",
+ "hand_calculation": [
+  "Tick retrieval failed; M1 bars are used. Sell 0.10 at 2000.00 at T+30s, SL 2002.00, TP 1997.00; bought back at 1998.50 at T+150s.",
+  "Bars used: the full minutes T, T+60s, T+120s (the entry and exit minutes are included in full → an estimate/upper bound). Ask ≈ bar price + spread × 0.01.",
+  "Ask highs: 2001.00+0.20 = 2001.20, 2000.50+0.25 = 2000.75, 1999.20+0.30 = 1999.50 → MAE = 2001.20 − 2000.00 → 120 points at bar T.",
+  "Ask lows: 1999.20, 1997.80+0.25 = 1998.05, 1998.30, exit fill 1998.50 → MFE = 2000.00 − 1998.05 → 195 points at bar T+60s. Money 12.00 / 19.50.",
+  "Post-exit (from T+150.001s) uses bars overlapping each window. 15 min: ask lows 1998.30, 1996.80, 1999.30, 1998.30 → best 1996.80 (bar T+180s), TP 1997 crossed there; ask highs max 2002.40 (bar T+300s), SL 2002 crossed there → first hit TP.",
+  "60 and 240 min add bar T+1200s (ask high 2003.30 → worst 2003.30)."
+ ],
+ "input": {
+  "account": {
+   "currency_digits": 2,
+   "margin_mode": "hedging"
+  },
+  "symbol": {
+   "name": "XAUUSD",
+   "digits": 2,
+   "point": 0.01
+  },
+  "deals": [
+   {
+    "ticket": "151",
+    "order": "151",
+    "position_id": "1015",
+    "entry": "in",
+    "type": "sell",
+    "time_msc": 1795420830000,
+    "price": 2000,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": 2002,
+    "tp": 1997,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "152",
+    "order": "152",
+    "position_id": "1015",
+    "entry": "out",
+    "type": "buy",
+    "time_msc": 1795420950000,
+    "price": 1998.5,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 15,
+    "reason": "client",
+    "sl": 2002,
+    "tp": 1997,
+    "magic": "0",
+    "comment": ""
+   }
+  ],
+  "live_events": [],
+  "ticks_status": "failed",
+  "ticks": [],
+  "bars_status": "ok",
+  "bars": [
+   [
+    1795420740000,
+    2000.8,
+    1999.5,
+    20
+   ],
+   [
+    1795420800000,
+    2001,
+    1999,
+    20
+   ],
+   [
+    1795420860000,
+    2000.5,
+    1997.8,
+    25
+   ],
+   [
+    1795420920000,
+    1999.2,
+    1998,
+    30
+   ],
+   [
+    1795420980000,
+    1998.6,
+    1996.5,
+    30
+   ],
+   [
+    1795421100000,
+    2002.1,
+    1999,
+    30
+   ],
+   [
+    1795421400000,
+    1999,
+    1998,
+    30
+   ],
+   [
+    1795422000000,
+    2003,
+    2001,
+    30
+   ]
+  ],
+  "money_per_point_per_lot": {
+   "default": 1,
+   "overrides": []
+  },
+  "post_exit": {
+   "requested": true,
+   "ticks_status": "failed"
+  }
+ },
+ "expected": {
+  "logical": [
+   {
+    "logical_position_id": "1015",
+    "logical_index": 0,
+    "direction": "sell",
+    "open_time_msc": 1795420830000,
+    "close_time_msc": 1795420950000,
+    "deals": [
+     {
+      "ticket": "151",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "152",
+      "entry": "out",
+      "attribution": null
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795420830000,
+      1795420950000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": 2002,
+     "tp_at_entry": 1997,
+     "sl_at_entry_source": "order",
+     "no_sl_at_entry": false,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": 2002,
+     "final_tp": 1997,
+     "initial_risk_points": 200
+    },
+    "sl_tp_events": [],
+    "excursion": {
+     "precision": "m1_estimated",
+     "price_side": "ask",
+     "mae_points": 120,
+     "mae_price": 2001.2,
+     "mae_time_msc": 1795420800000,
+     "mfe_points": 195,
+     "mfe_price": 1998.05,
+     "mfe_time_msc": 1795420860000,
+     "mae_money_derived": 12,
+     "mfe_money_derived": 19.5,
+     "tick_count": 0,
+     "longest_gap_ms": null,
+     "segments": [
+      {
+       "from_msc": 1795420830000,
+       "to_msc": 1795420950000,
+       "avg_entry": 2000,
+       "open_lots": 0.1,
+       "mae_points": 120,
+       "mfe_points": 195,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 15,
+     "commission": 0,
+     "swap": 0,
+     "fee": 0,
+     "net_profit": 15
+    },
+    "post_exit": {
+     "reference_price": 1998.5,
+     "price_side": "ask",
+     "windows": [
+      {
+       "minutes": 15,
+       "from_msc": 1795420950001,
+       "to_msc": 1795421850000,
+       "precision": "m1_estimated",
+       "tick_count": 0,
+       "best_price": 1996.8,
+       "best_time_msc": 1795420980000,
+       "worst_price": 2002.4,
+       "worst_time_msc": 1795421100000,
+       "tp_level": 1997,
+       "sl_level": 2002,
+       "tp_would_hit": "yes",
+       "tp_hit_time_msc": 1795420980000,
+       "sl_would_hit": "yes",
+       "sl_hit_time_msc": 1795421100000,
+       "first_hit": "tp"
+      },
+      {
+       "minutes": 60,
+       "from_msc": 1795420950001,
+       "to_msc": 1795424550000,
+       "precision": "m1_estimated",
+       "tick_count": 0,
+       "best_price": 1996.8,
+       "best_time_msc": 1795420980000,
+       "worst_price": 2003.3,
+       "worst_time_msc": 1795422000000,
+       "tp_level": 1997,
+       "sl_level": 2002,
+       "tp_would_hit": "yes",
+       "tp_hit_time_msc": 1795420980000,
+       "sl_would_hit": "yes",
+       "sl_hit_time_msc": 1795421100000,
+       "first_hit": "tp"
+      },
+      {
+       "minutes": 240,
+       "from_msc": 1795420950001,
+       "to_msc": 1795435350000,
+       "precision": "m1_estimated",
+       "tick_count": 0,
+       "best_price": 1996.8,
+       "best_time_msc": 1795420980000,
+       "worst_price": 2003.3,
+       "worst_time_msc": 1795422000000,
+       "tp_level": 1997,
+       "sl_level": 2002,
+       "tp_would_hit": "yes",
+       "tp_hit_time_msc": 1795420980000,
+       "sl_would_hit": "yes",
+       "sl_hit_time_msc": 1795421100000,
+       "first_hit": "tp"
+      }
+     ]
+    }
+   }
+  ],
+  "open_remainder": false
+ }
+}

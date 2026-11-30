@@ -1,0 +1,180 @@
+{
+ "format": "tm-connector-case/1",
+ "id": "F02",
+ "name": "Exit-minute trap (sell)",
+ "hand_calculation": [
+  "Sell 0.50 EURUSD at 1.10000 (T+60s), bought back at 1.09950 (T+150s). Ticks at T+170s (ask 1.10500) and T+175s (ask 1.09000) are in the exit minute but AFTER the exit: excluded.",
+  "Window asks: 1.10000, 1.09980, 1.10020, 1.09950 (+ exit fill 1.09950 at T+150s).",
+  "MAE = 1.10020 − 1.10000 = 0.00020 → 20 points (T+120s). MFE = 1.10000 − 1.09950 = 0.00050 → 50 points (T+150s).",
+  "Money: 20 × 0.5 × 1 = 10.00; 50 × 0.5 × 1 = 25.00. Costs: −1.75 × 2 = −3.50; net 25.00 − 3.50 = 21.50."
+ ],
+ "input": {
+  "account": {
+   "currency_digits": 2,
+   "margin_mode": "hedging"
+  },
+  "symbol": {
+   "name": "EURUSD",
+   "digits": 5,
+   "point": 0.00001
+  },
+  "deals": [
+   {
+    "ticket": "11",
+    "order": "11",
+    "position_id": "1002",
+    "entry": "in",
+    "type": "sell",
+    "time_msc": 1795420860000,
+    "price": 1.1,
+    "volume": 0.5,
+    "commission": -1.75,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "12",
+    "order": "12",
+    "position_id": "1002",
+    "entry": "out",
+    "type": "buy",
+    "time_msc": 1795420950000,
+    "price": 1.0995,
+    "volume": 0.5,
+    "commission": -1.75,
+    "swap": 0,
+    "fee": 0,
+    "profit": 25,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   }
+  ],
+  "live_events": [],
+  "ticks_status": "ok",
+  "ticks": [
+   [
+    1795420860000,
+    1.0999,
+    1.1
+   ],
+   [
+    1795420890000,
+    1.0997,
+    1.0998
+   ],
+   [
+    1795420920000,
+    1.1001,
+    1.1002
+   ],
+   [
+    1795420950000,
+    1.0994,
+    1.0995
+   ],
+   [
+    1795420970000,
+    1.1049,
+    1.105
+   ],
+   [
+    1795420975000,
+    1.0899,
+    1.09
+   ]
+  ],
+  "bars_status": "ok",
+  "bars": [],
+  "money_per_point_per_lot": {
+   "default": 1,
+   "overrides": []
+  },
+  "post_exit": {
+   "requested": false,
+   "ticks_status": "ok"
+  }
+ },
+ "expected": {
+  "logical": [
+   {
+    "logical_position_id": "1002",
+    "logical_index": 0,
+    "direction": "sell",
+    "open_time_msc": 1795420860000,
+    "close_time_msc": 1795420950000,
+    "deals": [
+     {
+      "ticket": "11",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "12",
+      "entry": "out",
+      "attribution": null
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795420860000,
+      1795420950000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": null,
+     "tp_at_entry": null,
+     "sl_at_entry_source": null,
+     "no_sl_at_entry": true,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": null,
+     "final_tp": null,
+     "initial_risk_points": null
+    },
+    "sl_tp_events": [],
+    "excursion": {
+     "precision": "tick",
+     "price_side": "ask",
+     "mae_points": 20,
+     "mae_price": 1.1002,
+     "mae_time_msc": 1795420920000,
+     "mfe_points": 50,
+     "mfe_price": 1.0995,
+     "mfe_time_msc": 1795420950000,
+     "mae_money_derived": 10,
+     "mfe_money_derived": 25,
+     "tick_count": 4,
+     "longest_gap_ms": 30000,
+     "segments": [
+      {
+       "from_msc": 1795420860000,
+       "to_msc": 1795420950000,
+       "avg_entry": 1.1,
+       "open_lots": 0.5,
+       "mae_points": 20,
+       "mfe_points": 50,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 25,
+     "commission": -3.5,
+     "swap": 0,
+     "fee": 0,
+     "net_profit": 21.5
+    },
+    "post_exit": null
+   }
+  ],
+  "open_remainder": false
+ }
+}

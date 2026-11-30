@@ -1,0 +1,164 @@
+{
+ "format": "tm-connector-case/1",
+ "id": "F20",
+ "name": "Close by an opposite position (out_by)",
+ "hand_calculation": [
+  "Hedging. Buy 0.10 at 2000.00 closed by an opposite position (DEAL_ENTRY_OUT_BY) at 2003.00 — the opposite position's open price.",
+  "The out_by fill counts as an exit observation (D-SPEC-1): max bid = max(2002.80 tick, 2003.00 fill) = 2003.00 → MFE 300 at T+120s, consistent with the realized 30.00 profit.",
+  "MAE: min bid 1999.80 at T → 20. Money 2.00 / 30.00."
+ ],
+ "input": {
+  "account": {
+   "currency_digits": 2,
+   "margin_mode": "hedging"
+  },
+  "symbol": {
+   "name": "XAUUSD",
+   "digits": 2,
+   "point": 0.01
+  },
+  "deals": [
+   {
+    "ticket": "201",
+    "order": "201",
+    "position_id": "1020",
+    "entry": "in",
+    "type": "buy",
+    "time_msc": 1795420800000,
+    "price": 2000,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "202",
+    "order": "202",
+    "position_id": "1020",
+    "entry": "out_by",
+    "type": "sell",
+    "time_msc": 1795420920000,
+    "price": 2003,
+    "volume": 0.1,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 30,
+    "reason": "client",
+    "sl": null,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   }
+  ],
+  "live_events": [],
+  "ticks_status": "ok",
+  "ticks": [
+   [
+    1795420800000,
+    1999.8,
+    2000
+   ],
+   [
+    1795420860000,
+    2002.5,
+    2002.7
+   ],
+   [
+    1795420920000,
+    2002.8,
+    2003
+   ]
+  ],
+  "bars_status": "ok",
+  "bars": [],
+  "money_per_point_per_lot": {
+   "default": 1,
+   "overrides": []
+  },
+  "post_exit": {
+   "requested": false,
+   "ticks_status": "ok"
+  }
+ },
+ "expected": {
+  "logical": [
+   {
+    "logical_position_id": "1020",
+    "logical_index": 0,
+    "direction": "buy",
+    "open_time_msc": 1795420800000,
+    "close_time_msc": 1795420920000,
+    "deals": [
+     {
+      "ticket": "201",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "202",
+      "entry": "out_by",
+      "attribution": null
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795420800000,
+      1795420920000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": null,
+     "tp_at_entry": null,
+     "sl_at_entry_source": null,
+     "no_sl_at_entry": true,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": null,
+     "final_tp": null,
+     "initial_risk_points": null
+    },
+    "sl_tp_events": [],
+    "excursion": {
+     "precision": "tick",
+     "price_side": "bid",
+     "mae_points": 20,
+     "mae_price": 1999.8,
+     "mae_time_msc": 1795420800000,
+     "mfe_points": 300,
+     "mfe_price": 2003,
+     "mfe_time_msc": 1795420920000,
+     "mae_money_derived": 2,
+     "mfe_money_derived": 30,
+     "tick_count": 3,
+     "longest_gap_ms": 60000,
+     "segments": [
+      {
+       "from_msc": 1795420800000,
+       "to_msc": 1795420920000,
+       "avg_entry": 2000,
+       "open_lots": 0.1,
+       "mae_points": 20,
+       "mfe_points": 300,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 30,
+     "commission": 0,
+     "swap": 0,
+     "fee": 0,
+     "net_profit": 30
+    },
+    "post_exit": null
+   }
+  ],
+  "open_remainder": false
+ }
+}

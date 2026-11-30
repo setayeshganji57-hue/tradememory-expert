@@ -1,0 +1,26 @@
+{
+  "name": "tradememory-expert",
+  "version": "0.2.0",
+  "private": true,
+  "description": "TradeMemory Expert: a read-only MetaTrader 5 Expert Advisor that shows MAE/MFE and trade-management details for every position, with a tested TypeScript twin of every calculation.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "audit": "node scripts/audit.ts",
+    "guard": "node scripts/guard.ts",
+    "gen-fixtures": "node scripts/gen-mql-fixtures.ts",
+    "check": "npm run typecheck && npm test && npm run guard"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  }
+}

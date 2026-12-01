@@ -108,7 +108,8 @@ void TMXLabel(const string name,const int x,const int y,const string text,const 
    ObjectSetInteger(0,name,OBJPROP_ANCHOR,right_align ? ANCHOR_RIGHT_UPPER : ANCHOR_LEFT_UPPER);
    ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
    ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
-   ObjectSetString(0,name,OBJPROP_TEXT,TMXCut(text));
+   // An empty label text makes MT5 show the word "Label": a blank cell is one space.
+   ObjectSetString(0,name,OBJPROP_TEXT,text=="" ? " " : TMXCut(text));
    ObjectSetString(0,name,OBJPROP_FONT,"Arial");
    ObjectSetInteger(0,name,OBJPROP_FONTSIZE,size);
    ObjectSetInteger(0,name,OBJPROP_COLOR,clr);
@@ -141,6 +142,28 @@ void TMXButton(const string name,const int x,const int y,const int w,const int h
   }
 
 //+------------------------------------------------------------------+
+//| Text measuring: the real rendered size on this screen (Retina /   |
+//| high-DPI screens draw text larger than its point size suggests).  |
+//+------------------------------------------------------------------+
+int TMXTextWidth(const string text,const int size)
+  {
+   uint w=0;
+   uint h=0;
+   if(!TextSetFont("Arial",-size*10) || !TextGetSize(text=="" ? " " : text,w,h))
+      return(StringLen(text)*size);
+   return((int)w);
+  }
+
+int TMXTextHeight(const int size)
+  {
+   uint w=0;
+   uint h=0;
+   if(!TextSetFont("Arial",-size*10) || !TextGetSize("Ag",w,h))
+      return(size*2);
+   return((int)h);
+  }
+
+//+------------------------------------------------------------------+
 //| The dashboard                                                     |
 //+------------------------------------------------------------------+
 class CTMXDashboard
@@ -153,7 +176,7 @@ public:
    int               top;
 
 private:
-   int               m_titles_w[TMX_NCOLS];
+   int               m_col_w[TMX_NCOLS];
    string            m_titles[TMX_NCOLS];
    bool              m_right[TMX_NCOLS];
    int               m_page;
@@ -163,6 +186,13 @@ private:
    int               m_y0;
    int               m_w;
    int               m_h;
+   double            m_scale;
+
+   /** Layout distances are given for a standard 96-dpi screen and scaled. */
+   int               Px(const int v)
+     {
+      return((int)MathRound(v*m_scale));
+     }
 
    int               Clamp(const int v,const int lo,const int hi)
      {
@@ -175,20 +205,19 @@ private:
 
    void              SetColumns(void)
      {
-      string titles[TMX_NCOLS]= {"Position","Symbol","Side","Opened (server)","Held min","Lots","P/L","Commission","Swap","Fee",
-                                 "MAE","MAE money","MFE","MFE money","Exit eff %","R","SL at entry","TP at entry","SL/TP chg","Price data"
+      string titles[TMX_NCOLS]= {"Position","Symbol","Side","Opened (server)","Held min","Lots","P/L","Comm.","Swap","Fee",
+                                 "MAE","MAE","MFE","MFE","Exit eff %","R","SL entry","TP entry","SL/TP chg","Data"
                                 };
-      int widths[TMX_NCOLS]= {95,85,42,125,62,50,72,78,62,52,62,72,62,72,72,48,85,85,64,100};
       bool right[TMX_NCOLS]= {false,false,false,false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false};
       for(int i=0; i<TMX_NCOLS; i++)
         {
          m_titles[i]=titles[i];
-         m_titles_w[i]=widths[i];
+         m_col_w[i]=0;
          m_right[i]=right[i];
         }
      }
 
-   string            Cell(TMXRow &row,const int col,const bool show_pips,color &clr)
+   string            Cell(TMXRow &row,const int col,color &clr)
      {
       clr=TMX_TEXT;
       if(col==0)
@@ -382,14 +411,22 @@ private:
       delete rec;
      }
 
-   void              RenderDetail(TMXRow &row,const int line_h)
+   void              RenderDetail(TMXRow &row,const int line_h,const int fs)
      {
-      TMXButton("TMX_back",m_x0+m_w-90,m_y0+4,80,line_h-4,"< Back",TMX_BG_HEAD,TMX_TEXT,font_size);
+      int bw=TMXTextWidth("< Back",fs)+Px(24);
+      TMXButton("TMX_back",m_x0+m_w-bw-Px(8),m_y0+Px(4),bw,line_h,"< Back",TMX_BG_HEAD,TMX_TEXT,fs);
       BuildDetail(row);
-      int key_w=190;
-      int col_w=(m_w-20)/2;
-      int y0=m_y0+line_h+12;
-      int rows_fit=(m_h-(line_h+16))/line_h;
+      int key_w=0;
+      for(int i=0; i<ArraySize(m_keys); i++)
+        {
+         int kw=TMXTextWidth(m_keys[i],fs);
+         if(kw>key_w)
+            key_w=kw;
+        }
+      key_w+=Px(16);
+      int col_w=(m_w-Px(20))/2;
+      int y0=m_y0+line_h+Px(14);
+      int rows_fit=(m_h-line_h-Px(20))/line_h;
       if(rows_fit<1)
          rows_fit=1;
       for(int i=0; i<ArraySize(m_keys); i++)
@@ -397,10 +434,10 @@ private:
          int col=i/rows_fit;
          if(col>1)
             break;
-         int xk=m_x0+10+col*col_w;
+         int xk=m_x0+Px(10)+col*col_w;
          int y=y0+(i%rows_fit)*line_h;
-         TMXLabel("TMX_k"+IntegerToString(i),xk,y,m_keys[i],TMX_MUTED,font_size,false);
-         TMXLabel("TMX_v"+IntegerToString(i),xk+key_w,y,m_vals[i],TMX_TEXT,font_size,false);
+         TMXLabel("TMX_k"+IntegerToString(i),xk,y,m_keys[i],TMX_MUTED,fs,false);
+         TMXLabel("TMX_v"+IntegerToString(i),xk+key_w,y,m_vals[i],TMX_TEXT,fs,false);
         }
      }
 
@@ -420,6 +457,7 @@ public:
       m_y0=90;
       m_w=800;
       m_h=400;
+      m_scale=1.0;
      }
 
    void              Destroy(void)
@@ -433,87 +471,147 @@ public:
       ObjectsDeleteAll(0,TMX_PREFIX);
       int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
       int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+      // Screen scale: the larger of the reported DPI and the measured text size.
+      double by_dpi=(double)TerminalInfoInteger(TERMINAL_SCREEN_DPI)/96.0;
+      double by_text=(double)TMXTextHeight(9)/15.0;
+      m_scale=MathMax(1.0,MathMax(by_dpi,by_text));
       int fs=font_size;
-      int line_h=fs*2+5;
-      TMXButton(TMX_TOGGLE,cw-190,20,120,22,visible ? "Hide table" : "TradeMemory table",TMX_BG_HEAD,TMX_TEXT,fs);
+      int line_h=TMXTextHeight(fs)+Px(8);
+
+      string toggle=(visible ? "Hide table" : "TradeMemory table");
+      int tw=TMXTextWidth("TradeMemory table",fs)+Px(20);
+      TMXButton(TMX_TOGGLE,cw-tw-Px(10),Px(30),tw,line_h,toggle,TMX_BG_HEAD,TMX_TEXT,fs);
       if(!visible)
         {
          ChartRedraw(0);
          return;
         }
-      m_x0=6;
-      m_y0=top;
-      m_w=cw-m_x0-12;
-      m_h=ch-m_y0-6;
-      if(m_w<300 || m_h<5*line_h)
+      m_x0=Px(4);
+      m_y0=Px(top);
+      m_w=cw-m_x0-Px(8);
+      m_h=ch-m_y0-Px(4);
+      if(m_w<Px(300) || m_h<5*line_h)
         {
          ChartRedraw(0);
          return;
         }
-      TMXRect("TMX_panel",m_x0,m_y0,m_w,m_h,TMX_BG,TMX_BORDER);
-      TMXLabel("TMX_title",m_x0+10,m_y0+6,"TradeMemory Expert "+TM_CONNECTOR_VERSION,TMX_ACCENT,fs+1,false);
-      TMXLabel("TMX_status",m_x0+230,m_y0+8,status,TMX_MUTED,fs,false);
 
       int n=ArraySize(order);
       if(m_detail>=0 && m_detail<n)
         {
-         RenderDetail(rows[order[m_detail]],line_h);
+         TMXRect("TMX_panel",m_x0,m_y0,m_w,m_h,TMX_BG,TMX_BORDER);
+         TMXLabel("TMX_title",m_x0+Px(10),m_y0+Px(6),"TradeMemory Expert "+TM_CONNECTOR_VERSION,TMX_ACCENT,fs+1,false);
+         RenderDetail(rows[order[m_detail]],line_h,fs);
          ChartRedraw(0);
          return;
         }
       m_detail=-1;
+      string ccy=(n>0 ? rows[order[0]].currency : "money");
 
-      int head_y=m_y0+line_h+10;
-      m_rows_per_page=(m_h-(line_h+10)-line_h-8)/line_h;
-      if(m_rows_per_page<1)
-         m_rows_per_page=1;
-      int pages=(n+m_rows_per_page-1)/m_rows_per_page;
-      if(pages<1)
-         pages=1;
-      m_page=Clamp(m_page,0,pages-1);
+      // Pick the largest font (down to 7) at which this page's columns fit.
+      int first=0;
+      int on_page=0;
+      int pages=1;
+      int total_w=0;
+      string cells[];
+      color colors[];
+      string heads[TMX_NCOLS];
+      for(int attempt=0; attempt<6; attempt++)
+        {
+         line_h=TMXTextHeight(fs)+Px(8);
+         m_rows_per_page=(m_h-2*line_h-Px(14)-line_h)/line_h;
+         if(m_rows_per_page<1)
+            m_rows_per_page=1;
+         pages=(n+m_rows_per_page-1)/m_rows_per_page;
+         if(pages<1)
+            pages=1;
+         m_page=Clamp(m_page,0,pages-1);
+         first=m_page*m_rows_per_page;
+         on_page=(m_rows_per_page<n-first ? m_rows_per_page : n-first);
+         if(on_page<0)
+            on_page=0;
+         ArrayResize(cells,on_page*TMX_NCOLS);
+         ArrayResize(colors,on_page*TMX_NCOLS);
+         total_w=Px(16);
+         for(int c=0; c<TMX_NCOLS; c++)
+           {
+            string title=m_titles[c];
+            if(c==10 || c==12)
+               title+=(show_pips ? " pip" : " pts");
+            if(c==11 || c==13)
+               title+=" "+ccy;
+            heads[c]=title;
+            int w=TMXTextWidth(title,fs);
+            for(int i=0; i<on_page; i++)
+              {
+               color clr=TMX_TEXT;
+               string txt=Cell(rows[order[first+i]],c,clr);
+               cells[i*TMX_NCOLS+c]=txt;
+               colors[i*TMX_NCOLS+c]=clr;
+               int cwid=TMXTextWidth(txt,fs);
+               if(cwid>w)
+                  w=cwid;
+              }
+            m_col_w[c]=w+Px(16);
+            total_w+=m_col_w[c];
+           }
+         if(total_w<=m_w || fs<=7)
+            break;
+         fs--;
+        }
 
-      TMXButton("TMX_prev",m_x0+m_w-230,m_y0+4,60,line_h-4,"< Prev",TMX_BG_HEAD,TMX_TEXT,fs);
-      TMXLabel("TMX_page",m_x0+m_w-160,m_y0+8,"Page "+IntegerToString(m_page+1)+" / "+IntegerToString(pages),TMX_MUTED,fs,false);
-      TMXButton("TMX_next",m_x0+m_w-70,m_y0+4,60,line_h-4,"Next >",TMX_BG_HEAD,TMX_TEXT,fs);
+      TMXRect("TMX_panel",m_x0,m_y0,m_w,m_h,TMX_BG,TMX_BORDER);
+      string title_txt="TradeMemory Expert "+TM_CONNECTOR_VERSION;
+      TMXLabel("TMX_title",m_x0+Px(10),m_y0+Px(6),title_txt,TMX_ACCENT,fs+1,false);
+      TMXLabel("TMX_status",m_x0+Px(10)+TMXTextWidth(title_txt,fs+1)+Px(20),m_y0+Px(7),status,TMX_MUTED,fs,false);
 
+      string page_txt="Page "+IntegerToString(m_page+1)+" / "+IntegerToString(pages);
+      int bw=TMXTextWidth("Next >",fs)+Px(24);
+      int pw=TMXTextWidth(page_txt,fs)+Px(20);
+      int bx=m_x0+m_w-Px(8)-bw;
+      TMXButton("TMX_next",bx,m_y0+Px(4),bw,line_h,"Next >",TMX_BG_HEAD,TMX_TEXT,fs);
+      TMXLabel("TMX_page",bx-pw+Px(10),m_y0+Px(7),page_txt,TMX_MUTED,fs,false);
+      TMXButton("TMX_prev",bx-pw-bw,m_y0+Px(4),bw,line_h,"< Prev",TMX_BG_HEAD,TMX_TEXT,fs);
+
+      int head_y=m_y0+line_h+Px(10);
       TMXRect("TMX_head",m_x0+1,head_y,m_w-2,line_h,TMX_BG_HEAD,TMX_BG_HEAD);
-      int x=m_x0+8;
+      int pad=Px(8);
+      int x=m_x0+pad;
+      int shown=0;
       for(int c=0; c<TMX_NCOLS; c++)
         {
-         string title=m_titles[c];
-         if((c==10 || c==12) && show_pips)
-            title+=" pip";
-         else
-            if(c==10 || c==12)
-               title+=" pts";
-         int tx=(m_right[c] ? x+m_titles_w[c]-8 : x);
-         TMXLabel("TMX_h"+IntegerToString(c),tx,head_y+4,title,TMX_ACCENT,fs,m_right[c]);
-         x+=m_titles_w[c];
+         if(x+m_col_w[c]>m_x0+m_w)
+            break;
+         int tx=(m_right[c] ? x+m_col_w[c]-pad : x);
+         TMXLabel("TMX_h"+IntegerToString(c),tx,head_y+Px(4),heads[c],TMX_ACCENT,fs,m_right[c]);
+         x+=m_col_w[c];
+         shown++;
         }
 
       if(n==0)
         {
-         TMXLabel("TMX_empty",m_x0+10,head_y+line_h+8,"No closed positions yet. Rebuilt positions appear here.",TMX_MUTED,fs,false);
+         TMXLabel("TMX_empty",m_x0+Px(10),head_y+line_h+Px(8),"No closed positions yet. Rebuilt positions appear here.",TMX_MUTED,fs,false);
          ChartRedraw(0);
          return;
         }
-      int first=m_page*m_rows_per_page;
-      for(int i=0; i<m_rows_per_page && first+i<n; i++)
+      for(int i=0; i<on_page; i++)
         {
          int y=head_y+line_h*(i+1);
          string rid="TMX_r"+IntegerToString(i);
-         TMXRect(rid+"_bg",m_x0+1,y,m_w-2,line_h,(i%2==0 ? TMX_BG : TMX_BG_ALT),(i%2==0 ? TMX_BG : TMX_BG_ALT));
-         x=m_x0+8;
-         for(int c=0; c<TMX_NCOLS; c++)
+         color bg=(i%2==0 ? TMX_BG : TMX_BG_ALT);
+         TMXRect(rid+"_bg",m_x0+1,y,m_w-2,line_h,bg,bg);
+         x=m_x0+pad;
+         for(int c=0; c<shown; c++)
            {
-            color clr=TMX_TEXT;
-            string txt=Cell(rows[order[first+i]],c,show_pips,clr);
-            int tx=(m_right[c] ? x+m_titles_w[c]-8 : x);
-            TMXLabel(rid+"_c"+IntegerToString(c),tx,y+4,txt,clr,fs,m_right[c]);
-            x+=m_titles_w[c];
+            int tx=(m_right[c] ? x+m_col_w[c]-pad : x);
+            TMXLabel(rid+"_c"+IntegerToString(c),tx,y+Px(4),cells[i*TMX_NCOLS+c],colors[i*TMX_NCOLS+c],fs,m_right[c]);
+            x+=m_col_w[c];
            }
         }
-      TMXLabel("TMX_hint",m_x0+10,m_y0+m_h-line_h+2,"Click a row for details. Blank = not available.",TMX_MUTED,fs-1,false);
+      string hint="Click a row for details. Blank = not available.";
+      if(shown<TMX_NCOLS)
+         hint+="  Some columns are hidden: widen the chart or lower the font size.";
+      TMXLabel("TMX_hint",m_x0+Px(10),m_y0+m_h-line_h,hint,TMX_MUTED,fs,false);
       ChartRedraw(0);
      }
 

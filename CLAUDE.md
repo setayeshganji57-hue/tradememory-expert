@@ -25,7 +25,12 @@ with them, flag the conflict instead of silently resolving it.
 6. **MQL5 hygiene** (each rule exists because of a real compile problem):
    includes always as `#include <TradeMemoryExpert\File.mqh>`; plain ASCII only;
    `#property version` with a major version >= 1; explicit casts for narrowing
-   conversions; 0 errors **and** 0 warnings in MetaEditor.
+   conversions; a method parameter or local never reuses a class member's
+   name; 0 errors **and** 0 warnings in MetaEditor.
+7. **Chart layout** (each rule exists because of a real display problem on the
+   founder's Retina Mac): never hard-code text widths — measure text with
+   `TextGetSize` and scale distances for the screen; an empty label text is
+   written as one space (MT5 shows the word "Label" otherwise).
 
 ## Working process
 

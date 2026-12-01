@@ -169,6 +169,32 @@ describe("MQL5 sources", () => {
     }
   });
 
+  it("never reuse a class member's name for a method parameter or local variable (MetaEditor warns: 'declaration hides member')", () => {
+    const problems: string[] = [];
+    for (const file of listFiles(mqlDir).filter((f) => /\.(mq5|mqh)$/.test(f))) {
+      const src = readFileSync(file, "utf-8");
+      for (const cls of src.matchAll(/\nclass\s+(\w+)\s*\n\s*\{([\s\S]*?)\n {2}\};/g)) {
+        const body = cls[2]!;
+        const members = new Set<string>();
+        for (const line of body.split("\n")) {
+          const f = line.match(/^ {3}(?:const\s+)?[A-Za-z_]\w*\s+\*?([A-Za-z_]\w*)(?:\[[^\]]*\])?;/);
+          if (f) members.add(f[1]!);
+        }
+        for (const sig of body.matchAll(/^ {3}[\w\s*&]*?\b(\w+)\s*\(([^)]*)\)\s*$/gm)) {
+          for (const part of sig[2]!.split(",")) {
+            const name = part.replace(/\[\]/g, "").trim().split(/[\s&*]+/).pop() ?? "";
+            if (members.has(name)) problems.push(`${path.relative(root, file)}: ${cls[1]}.${sig[1]}() parameter '${name}'`);
+          }
+        }
+        for (const line of body.split("\n")) {
+          const d = line.match(/^ {6,}(?:const\s+)?(?:int|long|ulong|uint|double|bool|string|color|ushort|datetime|[A-Z]\w+)\s+\*?([A-Za-z_]\w*)\s*(?:=|;|\[)/);
+          if (d && members.has(d[1]!)) problems.push(`${path.relative(root, file)}: ${cls[1]} local '${d[1]}'`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
   it("are plain ASCII", () => {
     for (const file of listFiles(mqlDir)) {
       const bad = readFileSync(file, "utf-8").split("\n").findIndex((l) => /[^\x00-\x7f]/.test(l));

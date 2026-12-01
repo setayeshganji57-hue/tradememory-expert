@@ -300,6 +300,8 @@ shown with. Unknown → blank.
 | Column / field | Rule | Shown with |
 |---|---|---|
 | Lots | Σ opening volume (an `inout` deal counts only its opening part) | 2 dp (stored 8) |
+| P/L | Gross profit **before costs** (`totals.gross_profit`). Founder decision, 1 Dec 2026: costs are the position's own expenses and are not folded into the P/L shown | currency digits |
+| Commission, Swap, Fee | Each cost on its own, as MT5 reports it (negative = charged) | currency digits |
 | Entry / exit price | Volume-weighted average of the opening / closing parts | symbol digits |
 | Result (points) | buy: (exit − entry) ÷ point; sell: (entry − exit) ÷ point; half away from zero | integer, signed |
 | Held (min) | (close − open) ÷ 60 000 | 1 dp |

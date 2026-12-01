@@ -33,7 +33,10 @@ describe("rows — hand-calculated values", () => {
     expect(r.mfe_minutes).toBe(4.8); // (300 s - 10 s) / 60 = 4.83
     expect(r.mae_pips).toBe(21); // 210 x 0.01 / 0.1
     expect(r.mfe_pips).toBe(51); // 510 x 0.01 / 0.1
-    expect(r.net_profit).toBe(39);
+    expect(r.gross_profit).toBe(40); // P/L before costs: 0.10 lot x 100 x 4.00
+    expect(r.commission).toBe(-1); // -0.50 on each of the 2 deals, shown separately
+    expect(r.swap).toBe(0);
+    expect(r.fee).toBe(0);
     expect(r.sl_tp_changes).toBe(0);
     expect(r.precision).toBe("tick");
     expect(r.post_exit_available).toBe(false);
@@ -49,6 +52,8 @@ describe("rows — hand-calculated values", () => {
     expect(r.duration_minutes).toBe(33.3); // 2000 s / 60
     expect(r.mae_minutes).toBe(3.3); // 200 s / 60
     expect(r.mfe_minutes).toBe(33.3);
+    expect(r.gross_profit).toBe(80); // 30.00 + 50.00
+    expect(r.commission).toBe(-2.8); // -1.40 - 0.70 - 0.70
     expect(r.sl_tp_changes).toBe(1); // SL 1997 -> 2000 seen on the last close
     expect(r.final_sl).toBe(2000);
   });
@@ -61,6 +66,8 @@ describe("rows — hand-calculated values", () => {
     expect(a!.realized_pips).toBe(10); // 100 x 0.00001 / 0.0001
     expect(a!.mae_pips).toBe(5);
     expect(a!.mfe_minutes).toBe(6.7); // 400 s / 60
+    expect(a!.gross_profit).toBe(100); // the reversal's profit belongs to the closing part
+    expect(a!.commission).toBe(-7); // -3.50 own entry + -3.50 share of the reversal
     expect(b!.logical_position_id).toBe("9001:1");
     expect(b!.direction).toBe("sell");
     expect(b!.realized_points).toBe(50); // 1.10100 - 1.10050 (a sell)

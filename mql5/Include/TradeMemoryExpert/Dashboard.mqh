@@ -26,7 +26,7 @@
 #define TMX_MUTED      C'148,163,184'
 #define TMX_POS        C'74,222,128'
 #define TMX_NEG        C'248,113,113'
-#define TMX_NCOLS      17
+#define TMX_NCOLS      20
 
 //+------------------------------------------------------------------+
 //| Formatting: unknown -> blank                                      |
@@ -175,11 +175,11 @@ private:
 
    void              SetColumns(void)
      {
-      string titles[TMX_NCOLS]= {"Position","Symbol","Side","Opened (server)","Held min","Lots","Net P/L",
+      string titles[TMX_NCOLS]= {"Position","Symbol","Side","Opened (server)","Held min","Lots","P/L","Commission","Swap","Fee",
                                  "MAE","MAE money","MFE","MFE money","Exit eff %","R","SL at entry","TP at entry","SL/TP chg","Price data"
                                 };
-      int widths[TMX_NCOLS]= {95,85,42,125,62,50,75,62,72,62,72,72,48,85,85,64,100};
-      bool right[TMX_NCOLS]= {false,false,false,false,true,true,true,true,true,true,true,true,true,true,true,true,false};
+      int widths[TMX_NCOLS]= {95,85,42,125,62,50,72,78,62,52,62,72,62,72,72,48,85,85,64,100};
+      bool right[TMX_NCOLS]= {false,false,false,false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false};
       for(int i=0; i<TMX_NCOLS; i++)
         {
          m_titles[i]=titles[i];
@@ -208,27 +208,33 @@ private:
          return(TMXFmt(row.lots,2));
       if(col==6)
         {
-         if(!TMIsNull(row.net))
-            clr=(row.net>=0.0 ? TMX_POS : TMX_NEG);
-         return(TMXFmt(row.net,row.cd));
+         if(!TMIsNull(row.gross))
+            clr=(row.gross>=0.0 ? TMX_POS : TMX_NEG);
+         return(TMXFmt(row.gross,row.cd));
         }
       if(col==7)
-         return(show_pips ? TMXFmt(row.mae_pips,1) : TMXFmtL(row.mae_pts));
+         return(TMXFmt(row.comm,row.cd));
       if(col==8)
-         return(TMXFmt(row.mae_money,row.cd));
+         return(TMXFmt(row.swp,row.cd));
       if(col==9)
-         return(show_pips ? TMXFmt(row.mfe_pips,1) : TMXFmtL(row.mfe_pts));
+         return(TMXFmt(row.fee,row.cd));
       if(col==10)
-         return(TMXFmt(row.mfe_money,row.cd));
+         return(show_pips ? TMXFmt(row.mae_pips,1) : TMXFmtL(row.mae_pts));
       if(col==11)
-         return(TMXFmt(row.eff,1));
+         return(TMXFmt(row.mae_money,row.cd));
       if(col==12)
-         return(TMXFmt(row.r,2));
+         return(show_pips ? TMXFmt(row.mfe_pips,1) : TMXFmtL(row.mfe_pts));
       if(col==13)
-         return(TMXFmt(row.sl_entry,row.digits));
+         return(TMXFmt(row.mfe_money,row.cd));
       if(col==14)
-         return(TMXFmt(row.tp_entry,row.digits));
+         return(TMXFmt(row.eff,1));
       if(col==15)
+         return(TMXFmt(row.r,2));
+      if(col==16)
+         return(TMXFmt(row.sl_entry,row.digits));
+      if(col==17)
+         return(TMXFmt(row.tp_entry,row.digits));
+      if(col==18)
          return(IntegerToString(row.changes));
       clr=(row.precision=="tick" ? TMX_TEXT : TMX_MUTED);
       return(TMXPrecisionLabel(row.precision));
@@ -281,7 +287,10 @@ private:
       Add("Opened (server time)",TMXTime(row.open_srv,true));
       Add("Closed (server time)",TMXTime(row.close_srv,true));
       Add("Held",TMXFmt(row.duration,1)+" min");
-      Add("Net P/L",TMXFmt(row.net,row.cd)+" "+row.currency);
+      Add("P/L (before costs)",TMXFmt(row.gross,row.cd)+" "+row.currency);
+      Add("Commission",TMXFmt(row.comm,row.cd)+" "+row.currency);
+      Add("Swap",TMXFmt(row.swp,row.cd)+" "+row.currency);
+      Add("Fee",TMXFmt(row.fee,row.cd)+" "+row.currency);
       Add("Entry / exit price",TMXFmt(row.entry_vwap,dg)+"  ->  "+TMXFmt(row.exit_vwap,dg));
       string result=IntegerToString(row.realized_pts)+" pts";
       if(!TMIsNull(row.realized_pips))
@@ -303,10 +312,7 @@ private:
       long off=TMJLong(rec.Get("server_utc_offset_sec"))*1000;
       CTMJson *ex=rec.Get("excursion");
       CTMJson *risk=rec.Get("risk");
-      CTMJson *totals=rec.Get("totals");
 
-      Add("Costs","gross "+TMXFmt(TMJDouble(totals.Get("gross_profit")),row.cd)+" | commission "+TMXFmt(TMJDouble(totals.Get("commission")),row.cd)+
-          " | swap "+TMXFmt(TMJDouble(totals.Get("swap")),row.cd)+" | fee "+TMXFmt(TMJDouble(totals.Get("fee")),row.cd));
       Add("MAE (worst point)",Excursion(row.mae_pts,row.mae_money,row.mae_pips,row.mae_min,TMXFmt(TMJDouble(ex.Get("mae_price")),dg),row.currency,row.cd));
       Add("MFE (best point)",Excursion(row.mfe_pts,row.mfe_money,row.mfe_pips,row.mfe_min,TMXFmt(TMJDouble(ex.Get("mfe_price")),dg),row.currency,row.cd));
       Add("Exit efficiency",TMIsNull(row.eff) ? "" : DoubleToString(row.eff,1)+" % of the MFE kept");
@@ -475,10 +481,10 @@ public:
       for(int c=0; c<TMX_NCOLS; c++)
         {
          string title=m_titles[c];
-         if((c==7 || c==9) && show_pips)
+         if((c==10 || c==12) && show_pips)
             title+=" pip";
          else
-            if(c==7 || c==9)
+            if(c==10 || c==12)
                title+=" pts";
          int tx=(m_right[c] ? x+m_titles_w[c]-8 : x);
          TMXLabel("TMX_h"+IntegerToString(c),tx,head_y+4,title,TMX_ACCENT,fs,m_right[c]);

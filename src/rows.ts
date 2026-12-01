@@ -49,6 +49,13 @@ export type Row = {
   lots: number;
   entry_vwap: number;
   exit_vwap: number;
+  /** Trading result before costs (founder decision, 1 Dec 2026): the table
+   * shows this as "P/L", and the costs as their own columns. */
+  gross_profit: number;
+  commission: number;
+  swap: number;
+  fee: number;
+  /** Kept in the data for completeness; not shown in the table. */
   net_profit: number;
   realized_points: number;
   realized_pips: number | null;
@@ -128,6 +135,10 @@ export function rowFromRecord(rec: PositionRecord, pipSizes: PipSizes): Row {
     lots: roundHalfAway(inVol, 8),
     entry_vwap: roundHalfAway(entry, rec.symbol.digits + 3),
     exit_vwap: roundHalfAway(exit, rec.symbol.digits + 3),
+    gross_profit: rec.totals.gross_profit,
+    commission: rec.totals.commission,
+    swap: rec.totals.swap,
+    fee: rec.totals.fee,
     net_profit: rec.totals.net_profit,
     realized_points: realized,
     realized_pips: pips(realized, point, pip),

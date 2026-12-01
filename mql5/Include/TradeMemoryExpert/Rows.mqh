@@ -28,7 +28,11 @@ struct TMXRow
    double            lots;
    double            entry_vwap;
    double            exit_vwap;
-   double            net;
+   double            gross;          // P/L before costs (shown as "P/L")
+   double            comm;
+   double            swp;
+   double            fee;
+   double            net;            // kept in the data, not shown
    long              realized_pts;
    double            realized_pips;
    long              mae_pts;
@@ -211,6 +215,10 @@ bool TMXRowFromRecord(CTMJson *rec,TMXPip &pips[],TMXRow &row)
    row.lots=TMRoundHalfAway(in_vol,8);
    row.entry_vwap=TMRoundHalfAway(entry_px,dg+3);
    row.exit_vwap=TMRoundHalfAway(exit_px,dg+3);
+   row.gross=TMJDouble(totals.Get("gross_profit"));
+   row.comm=TMJDouble(totals.Get("commission"));
+   row.swp=TMJDouble(totals.Get("swap"));
+   row.fee=TMJDouble(totals.Get("fee"));
    row.net=TMJDouble(totals.Get("net_profit"));
    row.realized_pts=realized;
    row.realized_pips=TMXPips(realized,pt,pip);
@@ -254,6 +262,10 @@ string TMXRowToJson(TMXRow &row)
    s+=",\"lots\":"+TMJNum(row.lots,8);
    s+=",\"entry_vwap\":"+TMJNum(row.entry_vwap,dg+3);
    s+=",\"exit_vwap\":"+TMJNum(row.exit_vwap,dg+3);
+   s+=",\"gross_profit\":"+TMJNum(row.gross,row.cd);
+   s+=",\"commission\":"+TMJNum(row.comm,row.cd);
+   s+=",\"swap\":"+TMJNum(row.swp,row.cd);
+   s+=",\"fee\":"+TMJNum(row.fee,row.cd);
    s+=",\"net_profit\":"+TMJNum(row.net,row.cd);
    s+=",\"realized_points\":"+IntegerToString(row.realized_pts);
    s+=",\"realized_pips\":"+TMJNum(row.realized_pips,1);

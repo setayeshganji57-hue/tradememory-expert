@@ -19,7 +19,7 @@
 #property copyright   "TradeMemory"
 // MT5 file version: the MQL5 Market rejects a major version of 0 ("0.10" gave a
 // compiler warning). The expert's own version is TM_CONNECTOR_VERSION.
-#property version   "1.11"
+#property version   "1.12"
 #property description "TradeMemory Expert: MAE/MFE and trade details for every position, in a table on the chart. Read-only - never trades."
 
 #include <TradeMemoryExpert\Config.mqh>

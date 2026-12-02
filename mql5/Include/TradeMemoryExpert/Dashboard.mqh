@@ -212,6 +212,7 @@ private:
    int               m_h;
    double            m_scale;
    string            m_sig;
+   string            m_view;
    bool              m_locked;
    bool              m_saved_scroll;
 
@@ -503,6 +504,7 @@ public:
       m_h=400;
       m_scale=1.0;
       m_sig="";
+      m_view="";
       m_locked=false;
       m_saved_scroll=true;
      }
@@ -669,6 +671,20 @@ public:
       if(sig==m_sig)
          return;
       m_sig=sig;
+      // Switching between the table and a position's details: remove the
+      // old view first, so the two are never on screen together (founder's
+      // recording, 2 Dec 2026: rows appeared over the detail text).
+      string view=(!visible ? "hidden" : (m_detail>=0 ? "detail" : "table"));
+      if(view!=m_view)
+        {
+         for(int i=ObjectsTotal(0,-1,-1)-1; i>=0; i--)
+           {
+            string old_name=ObjectName(0,i,-1,-1);
+            if(StringFind(old_name,TMX_PREFIX)==0 && old_name!=TMX_TOGGLE && old_name!="TMX_panel")
+               ObjectDelete(0,old_name);
+           }
+         m_view=view;
+        }
       LockChart(visible);
       ArrayResize(g_tmx_used,0,256);
       Draw(rows,order);

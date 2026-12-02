@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { FORBIDDEN, scan } from "../scripts/guard.ts";
 import { renderMqlFixtures } from "../scripts/mql-fixtures.ts";
-import { BAR_MS, DAY_MS, GAP_THRESHOLD_MS, VOLUME_UNITS_PER_LOT, FORMULA_VERSION, CASE_FORMAT } from "../src/rebuild.ts";
+import { BAR_MS, DAY_MS, GAP_THRESHOLD_MS, VOLUME_UNITS_PER_LOT, FORMULA_VERSION, CASE_FORMAT, LEFT_ON_TABLE_MINUTES } from "../src/rebuild.ts";
 
 /**
  * Connector C1 — the tooling around the calculation:
@@ -72,8 +72,8 @@ describe("MQL5 fixtures are generated from the JSON fixtures", () => {
     expect(onDisk).toBe(renderMqlFixtures(casesDir));
   });
 
-  it("embeds all 21 fixtures", () => {
-    expect(renderMqlFixtures(casesDir)).toContain("#define TM_FIXTURE_COUNT 21");
+  it("embeds all 23 fixtures", () => {
+    expect(renderMqlFixtures(casesDir)).toContain("#define TM_FIXTURE_COUNT 23");
   });
 });
 
@@ -127,8 +127,8 @@ describe("MQL5 and TypeScript agree on constants", () => {
     expect(Number(define("TM_GAP_THRESHOLD_MS"))).toBe(GAP_THRESHOLD_MS);
     expect(Number(define("TM_BAR_MS"))).toBe(BAR_MS);
     expect(Number(define("TM_DAY_MS"))).toBe(DAY_MS);
-    expect(Number(define("TM_POST_MAX_MS"))).toBe(240 * 60_000);
-    expect(Number(define("TM_REV2_DELAY_MS"))).toBe(240 * 60_000 + 60_000);
+    expect(Number(define("TM_POST_MAX_MS"))).toBe(LEFT_ON_TABLE_MINUTES * 60_000);
+    expect(Number(define("TM_REV2_DELAY_MS"))).toBe(LEFT_ON_TABLE_MINUTES * 60_000 + 60_000);
     expect(Number(define("TM_ALIVE_GAP_MS"))).toBe(10_000);
     expect(Number(define("TM_FETCH_ATTEMPTS"))).toBe(5);
     expect(Number(define("TM_FETCH_RETRY_MS"))).toBe(2_000);

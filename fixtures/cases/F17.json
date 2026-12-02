@@ -7,7 +7,9 @@
   "15 min (to T+1200s): bids 2004.00, 2002.00, 2001.50 → best 2004.00 (T+600s), worst 2001.50 (T+1200s, exactly on the boundary, included). TP/SL not reached → first hit 'neither'.",
   "60 min (to T+3900s): adds 2006.10 (T+2400s, TP 2006 reached) and 2005.00 → best 2006.10, TP yes at T+2400s, first hit TP.",
   "240 min (to T+14700s): adds 1994.50 (T+6000s, SL 1995 reached) and 1996.00 at exactly T+14700s. The tick at T+14700.001s is outside and excluded. Worst 1994.50; SL yes at T+6000s; first hit still TP.",
-  "Gaps longer than 5 minutes exist, but no M1 bar lies fully inside any of them → precision 'tick'."
+  "Gaps longer than 5 minutes exist, but no M1 bar lies fully inside any of them → precision 'tick'.",
+  "Left on the table (24 h, SL 1995 / TP 2006 at close, Bid side): bids after the exit 2004.00, 2002.00, 2001.50, then 2006.10 at T+2400s >= TP -> closes at the TP: best = 2006.00 (capped), end 'tp'. Later ticks (the SL at T+6000s) no longer count.",
+  "(2006.00 - 2003.00) / 0.01 = 300 points; 300 x 0.10 x 1.00 = 30.00 USD. 8 ticks lie in (exit, exit + 24 h]."
  ],
  "input": {
   "account": {
@@ -317,7 +319,24 @@
        "sl_hit_time_msc": 1795426800000,
        "first_hit": "tp"
       }
-     ]
+     ],
+     "left_on_table": {
+      "minutes": 1440,
+      "from_msc": 1795421100001,
+      "to_msc": 1795507500000,
+      "precision": "tick",
+      "tick_count": 8,
+      "sl_level": 1995,
+      "tp_level": 2006,
+      "end": "tp",
+      "end_time_msc": 1795423200000,
+      "best_price": 2006,
+      "best_time_msc": 1795423200000,
+      "points": 300,
+      "lots": 0.1,
+      "money_per_point_per_lot": 1,
+      "money_derived": 30
+     }
     }
    }
   ],

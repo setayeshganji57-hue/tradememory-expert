@@ -7,7 +7,7 @@
  * (SPEC §10: utc = server − server_utc_offset_sec × 1000).
  */
 import type { PositionRecord } from "./schema.ts";
-import type { CaseDeal, LogicalResult } from "./rebuild.ts";
+import { FORMULA_VERSION, type CaseDeal, type LogicalResult } from "./rebuild.ts";
 
 export type RecordMeta = {
   revision: 1 | 2;
@@ -88,6 +88,7 @@ export function toContractRecord(r: LogicalResult, meta: RecordMeta): PositionRe
     schema_version: 1,
     revision: meta.revision,
     connector_version: meta.connector_version,
+    formula_version: FORMULA_VERSION,
     account: meta.account,
     logical_position_id: r.logical_position_id,
     position_id: meta.position_id,
@@ -122,6 +123,14 @@ export function toContractRecord(r: LogicalResult, meta: RecordMeta): PositionRe
               tp_hit_time_msc: utcOrNull(w.tp_hit_time_msc),
               sl_hit_time_msc: utcOrNull(w.sl_hit_time_msc),
             })),
+            left_on_table: {
+              ...r.post_exit.left_on_table,
+              minutes: 1440 as const,
+              from_msc: utc(r.post_exit.left_on_table.from_msc),
+              to_msc: utc(r.post_exit.left_on_table.to_msc),
+              end_time_msc: utcOrNull(r.post_exit.left_on_table.end_time_msc),
+              best_time_msc: utcOrNull(r.post_exit.left_on_table.best_time_msc),
+            },
           },
     completeness: {
       management_data_complete: offline.length === 0,

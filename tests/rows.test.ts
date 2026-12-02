@@ -9,7 +9,7 @@ import { positionRecordSchema } from "../src/schema.ts";
 /**
  * E1 — the dashboard table's numbers, checked against values calculated
  * by hand (shown next to each expectation). The MT5 test script then has
- * to produce exactly the same rows for all 21 fixtures (parity).
+ * to produce exactly the same rows for all 23 fixtures (parity).
  */
 
 const casesDir = path.resolve(__dirname, "../fixtures/cases");
@@ -105,6 +105,37 @@ describe("rows — hand-calculated values", () => {
     expect(r.exit_efficiency_pct).toBeNull();
     expect(r.realized_points).toBe(100); // the deals are still known
     expect(r.precision).toBe("unavailable");
+  });
+
+  it("F22 left on the table: the SL at close ends the count; size = the lots closed last", () => {
+    const r = rowsFor("F22")[0]!;
+    expect(r.left_end).toBe("sl");
+    expect(r.left_points).toBe(350); // best 2007.50 before the SL tick 2001.00; 2007.50 - 2004.00
+    expect(r.left_pips).toBe(35); // 350 x 0.01 / 0.1
+    expect(r.left_money_derived).toBe(35); // 350 x 0.10 lot x 1.00 (not the 0.20 opened)
+  });
+
+  it("F23 left on the table: SL not reached within 24 h -> a minimum", () => {
+    const r = rowsFor("F23")[0]!;
+    expect(r.left_end).toBe("not_reached");
+    expect(r.left_points).toBe(200); // 1.09900 - 1.09700 (a sell, Ask side)
+    expect(r.left_pips).toBe(20); // 200 x 0.00001 / 0.0001
+    expect(r.left_money_derived).toBe(60); // 200 x 0.30 x 1.00
+  });
+
+  it("F17 left on the table is capped at the TP; F19 (no SL) is blank, never 0", () => {
+    const a = rowsFor("F17")[0]!;
+    expect(a.left_end).toBe("tp");
+    expect(a.left_points).toBe(300); // TP 2006.00 - exit 2003.00, although the bid reached 2006.10
+    expect(a.left_money_derived).toBe(30);
+    const b = rowsFor("F19")[0]!;
+    expect(b.left_end).toBe("no_sl");
+    expect(b.left_points).toBeNull();
+    expect(b.left_pips).toBeNull();
+    expect(b.left_money_derived).toBeNull();
+    const c = rowsFor("F04")[0]!; // revision 1: no post-exit data yet
+    expect(c.left_end).toBeNull();
+    expect(c.left_points).toBeNull();
   });
 
   it("a symbol with no configured pip size has blank pip values (no built-in pip table)", () => {

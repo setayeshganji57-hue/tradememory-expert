@@ -2,6 +2,7 @@
   "schema_version": 1,
   "revision": 2,
   "connector_version": "1.0.0",
+  "formula_version": "v2-connector",
   "account": {
     "login": "1000001",
     "server": "TestBroker-Demo",
@@ -89,7 +90,12 @@
         "tp_level": null, "sl_level": 1.08700,
         "tp_would_hit": "not_applicable", "tp_hit_time_msc": null,
         "sl_would_hit": "yes", "sl_hit_time_msc": 1795540932260, "first_hit": "sl" }
-    ]
+    ],
+    "left_on_table": {
+      "minutes": 1440, "from_msc": 1795529112011, "to_msc": 1795615512010,
+      "precision": "tick", "tick_count": 98250, "sl_level": 1.087, "tp_level": null,
+      "end": "sl", "end_time_msc": 1795540932260, "best_price": 1.0821, "best_time_msc": 1795531392010,
+      "points": 140, "lots": 1.0, "money_per_point_per_lot": 1.0, "money_derived": 140.0 }
   },
   "completeness": { "management_data_complete": true, "alive_gap_threshold_ms": 10000, "offline_intervals": [] },
   "totals": { "gross_profit": 150.00, "commission": -7.00, "swap": -1.20, "fee": 0, "net_profit": 141.80 }

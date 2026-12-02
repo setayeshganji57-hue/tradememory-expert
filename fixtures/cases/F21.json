@@ -5,7 +5,9 @@
  "hand_calculation": [
   "Buy 0.10 at 2000.00, SL 1990.00, TP 2010.00; closed at 2001.00 at T+120s. Ticks failed → M1.",
   "Excursion bars T, T+60s, T+120s: min low 1999.50 (bar T) → MAE 50; max high 2001.50 (bar T+60s) → MFE 150. Money 5.00 / 15.00.",
-  "Post-exit: the bar at T+600s has high 2011.00 (≥ TP 2010) AND low 1989.00 (≤ SL 1990). Both levels are crossed inside one minute and the order within the bar is unknown → TP yes, SL yes, first hit 'ambiguous' (never a guess)."
+  "Post-exit: the bar at T+600s has high 2011.00 (≥ TP 2010) AND low 1989.00 (≤ SL 1990). Both levels are crossed inside one minute and the order within the bar is unknown → TP yes, SL yes, first hit 'ambiguous' (never a guess).",
+  "Left on the table (24 h, M1): exit-minute bar T+120s high 2001.20 -> best 2001.20. Bar T+600s crosses both TP and SL inside one minute -> end 'ambiguous', that bar is not counted.",
+  "(2001.20 - 2001.00) / 0.01 = 20 points -> 2.00 USD, shown as a minimum ('at least')."
  ],
  "input": {
   "account": {
@@ -223,7 +225,24 @@
        "sl_hit_time_msc": 1795421400000,
        "first_hit": "ambiguous"
       }
-     ]
+     ],
+     "left_on_table": {
+      "minutes": 1440,
+      "from_msc": 1795420920001,
+      "to_msc": 1795507320000,
+      "precision": "m1_estimated",
+      "tick_count": 0,
+      "sl_level": 1990,
+      "tp_level": 2010,
+      "end": "ambiguous",
+      "end_time_msc": 1795421400000,
+      "best_price": 2001.2,
+      "best_time_msc": 1795420920000,
+      "points": 20,
+      "lots": 0.1,
+      "money_per_point_per_lot": 1,
+      "money_derived": 2
+     }
     }
    }
   ],

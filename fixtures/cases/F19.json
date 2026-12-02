@@ -4,7 +4,8 @@
  "name": "No price data at all → 'unavailable' (null, never 0)",
  "hand_calculation": [
   "Ticks AND M1 bars both failed. Every excursion number is null (unknown), tick_count 0. The segment structure (time range, entry, lots) is still known.",
-  "Post-exit: TP 2005.00 was set but cannot be checked → 'unknown' (not 'no'); no SL → 'not_applicable'; first hit 'unknown'."
+  "Post-exit: TP 2005.00 was set but cannot be checked → 'unknown' (not 'no'); no SL → 'not_applicable'; first hit 'unknown'.",
+  "Left on the table: no SL at close -> end 'no_sl', every value blank (null), never 0 (founder decision, 2 Dec 2026)."
  ],
  "input": {
   "account": {
@@ -197,7 +198,24 @@
        "sl_hit_time_msc": null,
        "first_hit": "unknown"
       }
-     ]
+     ],
+     "left_on_table": {
+      "minutes": 1440,
+      "from_msc": 1795420860001,
+      "to_msc": 1795507260000,
+      "precision": "unavailable",
+      "tick_count": 0,
+      "sl_level": null,
+      "tp_level": 2005,
+      "end": "no_sl",
+      "end_time_msc": null,
+      "best_price": null,
+      "best_time_msc": null,
+      "points": null,
+      "lots": 0.1,
+      "money_per_point_per_lot": 1,
+      "money_derived": null
+     }
     }
    }
   ],

@@ -15,9 +15,10 @@
  *  - Same operation order as Rows.mqh (IEEE-754 doubles in both).
  */
 import type { PositionRecord } from "./schema.ts";
+import type { LeftEnd } from "./rebuild.ts";
 import { roundHalfAway } from "./rebuild.ts";
 
-export const ROW_FORMULA_VERSION = "v1-rows";
+export const ROW_FORMULA_VERSION = "v2-rows";
 
 export type PipSizes = Record<string, number>;
 
@@ -77,6 +78,13 @@ export type Row = {
   precision: PositionRecord["excursion"]["precision"];
   management_data_complete: boolean;
   post_exit_available: boolean;
+  /** Profit left on the table (SPEC §7.1, v2-rows). Null before revision 2,
+   * with no SL at close, or with no price data. */
+  left_points: number | null;
+  left_pips: number | null;
+  left_money_derived: number | null;
+  /** How the 24 h search ended; null before revision 2. */
+  left_end: LeftEnd | null;
 };
 
 function pips(points: number | null, point: number, pip: number | undefined): number | null {
@@ -123,6 +131,7 @@ export function rowFromRecord(rec: PositionRecord, pipSizes: PipSizes): Row {
   const maePts = ex.mae_points;
   const mfePts = ex.mfe_points;
   const risk = rec.risk.initial_risk_points;
+  const left = rec.post_exit !== null ? rec.post_exit.left_on_table : null;
 
   return {
     logical_position_id: rec.logical_position_id,
@@ -160,5 +169,9 @@ export function rowFromRecord(rec: PositionRecord, pipSizes: PipSizes): Row {
     precision: ex.precision,
     management_data_complete: rec.completeness.management_data_complete,
     post_exit_available: rec.post_exit !== null,
+    left_points: left !== null ? left.points : null,
+    left_pips: pips(left !== null ? left.points : null, point, pip),
+    left_money_derived: left !== null ? left.money_derived : null,
+    left_end: left !== null ? left.end : null,
   };
 }

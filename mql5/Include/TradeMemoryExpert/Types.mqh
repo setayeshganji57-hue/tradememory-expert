@@ -45,6 +45,14 @@ bool TMIsNull(const double v)
 #define TM_FIRST_AMBIGUOUS 3
 #define TM_FIRST_NA        4
 #define TM_FIRST_UNKNOWN   5
+
+// How the "left on the table" search ended (SPEC s.7.1)
+#define TM_LEFT_SL          0
+#define TM_LEFT_TP          1
+#define TM_LEFT_NOT_REACHED 2
+#define TM_LEFT_AMBIGUOUS   3
+#define TM_LEFT_NO_SL       4
+#define TM_LEFT_UNKNOWN     5
 // event source
 #define TM_SRC_LIVE       0
 #define TM_SRC_HISTORY    1
@@ -185,6 +193,17 @@ struct TMLogical
    // post-exit
    bool              has_post;
    double            post_ref;
+   // left on the table (SPEC s.7.1)
+   int               left_precision;
+   long              left_ticks;
+   int               left_end;
+   long              left_end_t;      // LONG_MIN = null
+   double            left_best;       // TM_NULL_DBL = null
+   long              left_best_t;     // LONG_MIN = null
+   long              left_points;     // LONG_MIN = null
+   double            left_lots;
+   double            left_mppl;       // TM_NULL_DBL = null
+   double            left_money;      // TM_NULL_DBL = null
   };
 
 struct TMDealRef

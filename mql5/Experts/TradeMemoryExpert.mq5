@@ -19,7 +19,7 @@
 #property copyright   "TradeMemory"
 // MT5 file version: the MQL5 Market rejects a major version of 0 ("0.10" gave a
 // compiler warning). The expert's own version is TM_CONNECTOR_VERSION.
-#property version   "1.12"
+#property version   "1.20"
 #property description "TradeMemory Expert: MAE/MFE and trade details for every position, in a table on the chart. Read-only - never trades."
 
 #include <TradeMemoryExpert\Config.mqh>
@@ -113,6 +113,12 @@ void LoadRowFromFile(const string path)
    string text="";
    if(!TMReadTextFile(path,text))
       return;
+   if(!TMRecordTextIsCurrent(text))
+     {
+      // written by an older calculation version: it is being calculated again
+      TMLog(TM_LOG_DEBUG,"older record ignored: "+path);
+      return;
+     }
    string err="";
    CTMJsonParser parser;
    CTMJson *rec=parser.Parse(text,err);

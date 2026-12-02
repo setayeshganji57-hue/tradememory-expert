@@ -145,9 +145,24 @@ Every change creates one event with:
   - `unknown`: no price data at all for the window (`unavailable`). *(v1.1: replaces v1's `ambiguous`, which belonged to `first_hit`. Reporting `no` without data would claim something unknown. See fixture F19.)*
 - `first_hit` (`tp` / `sl` / `neither` / `ambiguous` / `not_applicable` / `unknown`) says which level was hit **first**. Ticks give an ordered price path, so this is a legitimate ordered claim (product doc §16 and ANA-07 forbid it only from unordered data). Under M1, if both are first crossed in the same bar, the order inside the bar is unknown, so it is `ambiguous` (fixture F21). `unknown` means there was no data.
 - **M1 windows** use every bar whose minute overlaps the window, including the exit bar (prices from before the exit can therefore appear). That's the same "full bar" rule as §11.2, and the label `m1_estimated` says so.
-- **Sending:** revision 2 is built once `now ≥ exit + 240 min + 60 s` (the settle delay). If the terminal was off at that moment, it is built from tick history the next time the EA runs. Revision 1 is never held back waiting for revision 2.
+- **Sending:** revision 2 is built once `now ≥ exit + 24 h + 60 s` (the settle delay; 240 min + 60 s before `v2-connector`, see §7.1). If the terminal was off at that moment, it is built from tick history the next time the EA runs. Revision 1 is never held back waiting for revision 2.
 - **Market closed:** windows are clock time, so a Friday-evening exit's 240-minute window may contain no ticks. `tick_count = 0` with best/worst = null is a valid, honest result. Insights treat it as "no data", not "price did not move".
 - **[DECISION D-SPEC-3, approved] Observation window vs. product doc §23.** The product doc's default observation window for post-exit fields is "end of the selected trading session". The brief uses fixed 15/60/240-minute windows. These are kept **separate**: connector windows are stored with their `minutes` value and are never compared with, or written into, the manual `trade_reviews.post_exit_favorable_pip` / `target_after_sl` fields (§23 forbids comparing different windows as if they were identical).
+
+### 7.1 Profit left on the table (formula `v2-connector`, founder decisions 2 Dec 2026)
+
+The question: *had the size closed at the final exit stayed open, how much more could it still have made before the SL took it out?*
+
+- **Size:** the volume closed by the final exit deal (for a reversal, its closing part). Earlier partial closes are not included; the detail page shows the size used.
+- **Levels:** the SL and TP **at close** (`final_sl`, `final_tp`): the trade as it actually was (e.g. with the SL moved to break-even).
+- **Window:** `(exit, exit + 24 h]`, the exit millisecond excluded and the end included. Price side and precision label as in §7 and §11.
+- **Search:** observations in time order. An observation that touches the SL ends the search and is **not counted** (the trade was over). One that touches the TP ends it and counts as exactly the TP (the trade would have closed there). Otherwise, the most favourable price so far is kept.
+- **M1:** a bar's favourable extreme is compared with the TP and its adverse extreme with the SL. A bar that touches both ends the search as `ambiguous` and is not counted; a bar that touches only the SL is not counted either. The result is then a minimum.
+- **Result:** `points` = favourable difference between the best price and the final exit price (§3 rule: ≤ 0 → 0); 0 if no price before the end was better. `money_derived` = points × size × the last segment's value of a point per lot, rounded to the account currency.
+- **`end`:** `sl` | `tp` | `not_reached` (no level touched within 24 h: a minimum, shown with `+`) | `ambiguous` (a minimum) | `no_sl` (no SL at close: **blank**, never 0) | `unknown` (no price data: blank).
+- **Sending:** because of the 24 h window, revision 2 is now built at `exit + 24 h + 60 s` (was 240 min + 60 s). The 15/60/240-minute windows are unchanged and arrive with it.
+- **Older records:** each record now carries `formula_version`. Records from an older version are ignored by the table and calculated again (the files are not deleted).
+- Fixtures: F15 (M1, TP), F17 (ticks, TP cap), F19 (no SL → blank), F21 (M1, ambiguous), F22 (SL ends the count; partial close), F23 (not reached; window end included).
 
 ## 8. Units
 
@@ -291,7 +306,7 @@ All 21 live in `connector/fixtures/cases/`. Each holds its hand calculation in p
 
 **C1-Q1 (needs your answer).** D-SPEC-8 splits a reversal's **swap** by volume, as approved. But MT5 describes `DEAL_SWAP` as "cumulative swap on close", which is swap earned by the position being **closed**. I recommend giving the closing part all of the swap, the same as profit. It's a one-line change in both implementations plus fixture F11. I have **not** made it; it waits for your answer.
 
-## 18. Dashboard table (E1, formula version `v1-rows`)
+## 18. Dashboard table (E1, formula version `v2-rows`)
 
 One row per logical position, computed from its saved record by `src/rows.ts`
 and its MQL5 twin `Rows.mqh`. Each value is rounded once, to the precision it is
@@ -301,7 +316,8 @@ shown with. Unknown → blank.
 |---|---|---|
 | Lots | Σ opening volume (an `inout` deal counts only its opening part) | 2 dp (stored 8) |
 | P/L | Gross profit **before costs** (`totals.gross_profit`). Founder decision, 1 Dec 2026: costs are the position's own expenses and are not folded into the P/L shown | currency digits |
-| Commission, Swap, Fee | Each cost on its own, as MT5 reports it (negative = charged) | currency digits |
+| Commission, Swap, Fee | Each cost on its own, as MT5 reports it (negative = charged). **Detail page only** since 2 Dec 2026 | currency digits |
+| Left (points / pip / money) | `post_exit.left_on_table` (§7.1): points and money from the record, pip = points × point ÷ pip size; blank before revision 2, with no SL at close, or with no data; `+` when `end` is `not_reached` or `ambiguous` | integer / 1 dp / currency digits |
 | Entry / exit price | Volume-weighted average of the opening / closing parts | symbol digits |
 | Result (points) | buy: (exit − entry) ÷ point; sell: (entry − exit) ÷ point; half away from zero | integer, signed |
 | Held (min) | (close − open) ÷ 60 000 | 1 dp |
@@ -314,4 +330,4 @@ shown with. Unknown → blank.
 | SL/TP changes | number of recorded events (history-only for past trades) | integer |
 
 Hand-checked in `tests/rows.test.ts` (F04, F06, F11, F15, F16, F19); MT5 parity
-for all 21 fixtures in `TradeMemoryExpertTests.mq5` (`Fxx-rows`).
+for all 23 fixtures in `TradeMemoryExpertTests.mq5` (`Fxx-rows`). Left on the table hand-checked for F17, F19, F22, F23.

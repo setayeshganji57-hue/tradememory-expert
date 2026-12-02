@@ -2,6 +2,7 @@
   "schema_version": 1,
   "revision": 1,
   "connector_version": "1.0.0",
+  "formula_version": "v2-connector",
   "account": {
     "login": "1000001",
     "server": "TestBroker-Demo",

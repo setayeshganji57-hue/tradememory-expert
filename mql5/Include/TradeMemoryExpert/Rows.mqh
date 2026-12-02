@@ -53,6 +53,10 @@ struct TMXRow
    string            precision;
    bool              complete;
    bool              post;
+   long              left_pts;       // left on the table (SPEC s.7.1); LONG_MIN = blank
+   double            left_pips;
+   double            left_money;
+   string            left_end;       // "" = no revision 2 yet
    int               digits;
    double            point;
    int               cd;
@@ -241,6 +245,14 @@ bool TMXRowFromRecord(CTMJson *rec,TMXPip &pips[],TMXRow &row)
    row.precision=TMJString(ex.Get("precision"));
    row.complete=TMJBool(comp.Get("management_data_complete"));
    row.post=!TMJIsNull(rec.Get("post_exit"));
+   CTMJson *post=rec.Get("post_exit");
+   CTMJson *left=NULL;
+   if(row.post)
+      left=post.Get("left_on_table");
+   row.left_pts=(left!=NULL ? TMJLong(left.Get("points")) : LONG_MIN);
+   row.left_pips=TMXPips(left!=NULL ? TMJLong(left.Get("points")) : LONG_MIN,pt,pip);
+   row.left_money=(left!=NULL ? TMJDouble(left.Get("money_derived")) : TM_NULL_DBL);
+   row.left_end=(left!=NULL ? TMJString(left.Get("end")) : "");
    row.digits=dg;
    row.point=pt;
    row.cd=TMJInt(acct.Get("currency_digits"));
@@ -286,7 +298,11 @@ string TMXRowToJson(TMXRow &row)
    s+=",\"sl_tp_changes\":"+IntegerToString(row.changes);
    s+=",\"precision\":"+TMJQuote(row.precision);
    s+=",\"management_data_complete\":"+TMJBoolStr(row.complete);
-   s+=",\"post_exit_available\":"+TMJBoolStr(row.post)+"}";
+   s+=",\"post_exit_available\":"+TMJBoolStr(row.post);
+   s+=",\"left_points\":"+TMJInt64(row.left_pts);
+   s+=",\"left_pips\":"+TMJNum(row.left_pips,1);
+   s+=",\"left_money_derived\":"+TMJNum(row.left_money,row.cd);
+   s+=",\"left_end\":"+(row.left_end=="" ? "null" : TMJQuote(row.left_end))+"}";
    return(s);
   }
 

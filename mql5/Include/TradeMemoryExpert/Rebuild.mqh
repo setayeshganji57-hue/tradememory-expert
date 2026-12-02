@@ -839,7 +839,146 @@ void TMConsider(const int direction,const long t,const double favourable,const d
       sl_t=t;
   }
 
-void TMComputePostExit(CTMCaseInput &in,const int r,const int direction,const long close_msc,const double tp,const double sl,CTMCaseResult &res)
+/** Precision label and tick count for a post-exit window (SPEC s.7, s.11). */
+void TMPostPrecision(CTMCaseInput &in,const int direction,const long from_msc,const long to_msc,int &precision,long &tick_count)
+  {
+   tick_count=0;
+   if(in.post_ticks_ok)
+     {
+      long cnt=0;
+      long lg=0;
+      bool unproven=false;
+      TMGapInfo(in,direction,from_msc,to_msc,cnt,lg,unproven);
+      tick_count=cnt;
+      precision=(unproven ? TM_PREC_TICK_GAPS : TM_PREC_TICK);
+      return;
+     }
+   if(in.bars_ok && TMHasBarsInRange(in,from_msc,to_msc))
+     {
+      precision=TM_PREC_M1;
+      return;
+     }
+   precision=TM_PREC_UNAVAILABLE;
+  }
+
+/** One observation for "left on the table"; returns true when the trade
+ *  would have closed here (mirror of `step` in computeLeftOnTable). */
+bool TMLeftStep(const int direction,const long t,const double favourable,const double adverse,const double tp,const double sl,
+                bool &has_best,double &best,long &best_t,int &end_kind,long &end_time)
+  {
+   bool sl_hit=TMSlCrossed(direction,adverse,sl);
+   bool tp_hit=(!TMIsNull(tp) && TMTpCrossed(direction,favourable,tp));
+   if(sl_hit && tp_hit)
+     {
+      end_kind=TM_LEFT_AMBIGUOUS;
+      end_time=t;
+      return(true);
+     }
+   if(sl_hit)
+     {
+      end_kind=TM_LEFT_SL;
+      end_time=t;
+      return(true);
+     }
+   if(tp_hit)
+     {
+      has_best=true;
+      best=tp;
+      best_t=t;
+      end_kind=TM_LEFT_TP;
+      end_time=t;
+      return(true);
+     }
+   if(!has_best || (direction==TM_BUY ? favourable>best : favourable<best))
+     {
+      has_best=true;
+      best=favourable;
+      best_t=t;
+     }
+   return(false);
+  }
+
+/** Profit left on the table (SPEC s.7.1): had the size closed at the final
+ *  exit stayed open, the best price it could still have reached before the
+ *  SL at close was touched, capped at the TP at close, within 24 hours. */
+void TMComputeLeftOnTable(CTMCaseInput &in,const int r,const int direction,const long close_msc,const double reference,
+                          const double tp,const double sl,const double lots,const double mppl,CTMCaseResult &res)
+  {
+   double pt=in.point;
+   long from_msc=close_msc+1;
+   long to_msc=close_msc+(long)TM_LEFT_MINUTES*60000;
+   int precision=TM_PREC_UNAVAILABLE;
+   long tick_count=0;
+   TMPostPrecision(in,direction,from_msc,to_msc,precision,tick_count);
+   res.logical[r].left_precision=precision;
+   res.logical[r].left_ticks=tick_count;
+   res.logical[r].left_end=TM_LEFT_NOT_REACHED;
+   res.logical[r].left_end_t=LONG_MIN;
+   res.logical[r].left_best=TM_NULL_DBL;
+   res.logical[r].left_best_t=LONG_MIN;
+   res.logical[r].left_points=LONG_MIN;
+   res.logical[r].left_lots=lots;
+   res.logical[r].left_mppl=mppl;
+   res.logical[r].left_money=TM_NULL_DBL;
+   if(TMIsNull(sl))
+     {
+      res.logical[r].left_end=TM_LEFT_NO_SL;
+      return;
+     }
+   if(precision==TM_PREC_UNAVAILABLE)
+     {
+      res.logical[r].left_end=TM_LEFT_UNKNOWN;
+      return;
+     }
+
+   bool has_best=false;
+   double best=TM_NULL_DBL;
+   long best_t=LONG_MIN;
+   int end_kind=TM_LEFT_NOT_REACHED;
+   long end_time=LONG_MIN;
+   if(precision==TM_PREC_TICK || precision==TM_PREC_TICK_GAPS)
+     {
+      int n=ArraySize(in.ticks);
+      for(int i=0; i<n; i++)
+        {
+         long t=in.ticks[i].t;
+         if(t<from_msc || t>to_msc)
+            continue;
+         double p=TMSidePrice(in,i,direction);
+         if(p<=0.0)
+            continue;
+         if(TMLeftStep(direction,t,p,p,tp,sl,has_best,best,best_t,end_kind,end_time))
+            break;
+        }
+     }
+   else
+     {
+      int n=ArraySize(in.bars);
+      for(int i=0; i<n; i++)
+        {
+         if(!TMBarInRange(in,i,from_msc,to_msc))
+            continue;
+         double spread=(direction==TM_BUY ? 0.0 : in.bars[i].spread*pt);
+         double high=in.bars[i].high+spread;
+         double low=in.bars[i].low+spread;
+         bool closes=(direction==TM_BUY ? TMLeftStep(direction,in.bars[i].t,high,low,tp,sl,has_best,best,best_t,end_kind,end_time) :
+                    TMLeftStep(direction,in.bars[i].t,low,high,tp,sl,has_best,best,best_t,end_kind,end_time));
+         if(closes)
+            break;
+        }
+     }
+
+   long points=(!has_best ? (long)0 : TMPointsFromDiff(direction==TM_BUY ? best-reference : reference-best,pt));
+   res.logical[r].left_end=end_kind;
+   res.logical[r].left_end_t=end_time;
+   res.logical[r].left_best=(has_best ? best : TM_NULL_DBL);
+   res.logical[r].left_best_t=(has_best ? best_t : LONG_MIN);
+   res.logical[r].left_points=points;
+   res.logical[r].left_money=(TMIsNull(mppl) ? TM_NULL_DBL : TMRoundHalfAway((double)points*lots*mppl,in.currency_digits));
+  }
+
+void TMComputePostExit(CTMCaseInput &in,const int r,const int direction,const long close_msc,const double tp,const double sl,
+                       const double last_lots,const double last_mppl,CTMCaseResult &res)
   {
    double pt=in.point;
    long from_msc=close_msc+1;
@@ -850,20 +989,7 @@ void TMComputePostExit(CTMCaseInput &in,const int r,const int direction,const lo
       long to_msc=close_msc+(long)minutes*60000;
       int precision=TM_PREC_UNAVAILABLE;
       long tick_count=0;
-      if(in.post_ticks_ok)
-        {
-         long cnt=0;
-         long lg=0;
-         bool unproven=false;
-         TMGapInfo(in,direction,from_msc,to_msc,cnt,lg,unproven);
-         tick_count=cnt;
-         precision=(unproven ? TM_PREC_TICK_GAPS : TM_PREC_TICK);
-        }
-      else
-         if(in.bars_ok && TMHasBarsInRange(in,from_msc,to_msc))
-            precision=TM_PREC_M1;
-         else
-            precision=TM_PREC_UNAVAILABLE;
+      TMPostPrecision(in,direction,from_msc,to_msc,precision,tick_count);
 
       bool has_best=false;
       double best=TM_NULL_DBL;
@@ -946,6 +1072,7 @@ void TMComputePostExit(CTMCaseInput &in,const int r,const int direction,const lo
       res.windows[k].sl_t=sl_t_out;
       res.windows[k].first_hit=TMFirstHit(tp_hit,tp_t_out,sl_hit,sl_t_out);
      }
+   TMComputeLeftOnTable(in,r,direction,close_msc,res.logical[r].post_ref,tp,sl,last_lots,last_mppl,res);
   }
 
 //+------------------------------------------------------------------+
@@ -1042,7 +1169,11 @@ bool TMRebuildCase(CTMCaseInput &in,CTMCaseResult &res)
       res.logical[r].has_post=in.post_requested;
       res.logical[r].post_ref=in.deals[parts[pidx[npl-1]].deal].price;
       if(in.post_requested)
-         TMComputePostExit(in,r,direction,res.logical[r].close_msc,res.logical[r].final_tp,res.logical[r].final_sl,res);
+        {
+         double last_lots=(double)parts[pidx[npl-1]].units/(double)TM_UNITS_PER_LOT;
+         double last_mppl=(ArraySize(res.segs)>seg_start ? res.segs[ArraySize(res.segs)-1].mppl : TM_NULL_DBL);
+         TMComputePostExit(in,r,direction,res.logical[r].close_msc,res.logical[r].final_tp,res.logical[r].final_sl,last_lots,last_mppl,res);
+        }
      }
    res.open_remainder=open_remainder;
    res.ok=true;

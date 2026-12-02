@@ -140,6 +140,12 @@ bool TMWriteAuditCase(const string path,const string id,CTMCaseInput &in,CTMCase
    return(w>0);
   }
 
+/** True when a saved record was written by the current calculation version. */
+bool TMRecordTextIsCurrent(const string text)
+  {
+   return(StringFind(text,"\"formula_version\":\""+TM_FORMULA_VERSION+"\"")>=0);
+  }
+
 //+------------------------------------------------------------------+
 //| Contract v1 record for one logical trade (UTC times).             |
 //+------------------------------------------------------------------+
@@ -151,6 +157,7 @@ string TMRecordJson(CTMCaseInput &in,CTMCaseResult &res,const int r,const int re
    long off=offset_sec*1000;
    string s="{\"schema_version\":"+IntegerToString(TM_SCHEMA_VERSION)+",\"revision\":"+IntegerToString(revision);
    s+=",\"connector_version\":\""+TM_CONNECTOR_VERSION+"\"";
+   s+=",\"formula_version\":\""+TM_FORMULA_VERSION+"\"";
    s+=",\"account\":{\"login\":"+TMJQuote(acct.login)+",\"server\":"+TMJQuote(acct.server)+",\"company\":"+TMJQuote(acct.company);
    s+=",\"currency\":"+TMJQuote(acct.currency)+",\"currency_digits\":"+IntegerToString(acct.currency_digits);
    s+=",\"margin_mode\":\""+(acct.netting ? "netting" : "hedging")+"\",\"trade_mode\":\""+acct.trade_mode+"\"}";
@@ -270,7 +277,7 @@ string TMRecordJson(CTMCaseInput &in,CTMCaseResult &res,const int r,const int re
          s+=",\"sl_hit_time_msc\":"+(res.windows[i].sl_t==LONG_MIN ? "null" : IntegerToString(res.windows[i].sl_t-off));
          s+=",\"first_hit\":\""+TMFirstHitText(res.windows[i].first_hit)+"\"}";
         }
-      s+="]}";
+      s+="],\"left_on_table\":"+TMLeftJson(res,r,dg,cd,res.logical[r].close_msc,off)+"}";
      }
 
    // E1: SL/TP changes are not tracked live yet (that is E2), so management

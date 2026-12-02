@@ -19,8 +19,8 @@ for both. Screenshot each.
 
 ## 3. Run the tests inside MT5
 Drag **TradeMemoryExpertTests** onto any chart → **Experts** tab.
-**Expected:** `F01 PASS` … `F21 PASS`, then `F01-rows PASS` … `F21-rows PASS`,
-`F13-simple PASS`, `F14-chunks PASS`, and **`TOTAL: 44/44 PASS`**. Screenshot it.
+**Expected:** `F01 PASS` … `F23 PASS`, then `F01-rows PASS` … `F23-rows PASS`,
+`F13-simple PASS`, `F14-chunks PASS`, and **`TOTAL: 48/48 PASS`**. Screenshot it.
 
 ## 4. Attach the expert to your demo account
 1. Make sure the demo account is logged in.
@@ -32,8 +32,13 @@ Drag **TradeMemoryExpertTests** onto any chart → **Experts** tab.
    - a dark table appears; the top line says
      `rebuilding history: N positions left`, counting down, then `up to date: N positions`;
    - each closed position becomes one row (newest first): ticket, symbol, BUY/SELL,
-     opened, minutes held, lots, net P/L, MAE, MFE, exit efficiency, R, SL/TP at entry,
-     SL/TP changes, and the price-data label;
+     opened, minutes held, lots, P/L (before costs), MAE, MFE, **Left** (profit left on
+     the table, points/pip and money), exit efficiency (with a small bar), R, SL/TP at entry,
+     SL/TP changes, and the price-data label; a green/red edge marks a win/loss;
+   - **Left** fills in 24 hours after a close; `+` after it means "at least" (the SL
+     was not reached within 24 h); blank when there was no SL at close;
+   - after updating from an older version, all positions are calculated again once
+     (the top line counts down); older saved files are kept, not deleted;
    - **blank cells** where a value is not available;
    - the **Hide table / TradeMemory table** button (top right) hides/shows it;
    - **< Prev / Next >** change pages;

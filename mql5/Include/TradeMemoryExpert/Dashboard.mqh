@@ -26,7 +26,9 @@
 #define TMX_MUTED      C'148,163,184'
 #define TMX_POS        C'74,222,128'
 #define TMX_NEG        C'248,113,113'
-#define TMX_NCOLS      20
+#define TMX_NCOLS      19
+#define TMX_LEFT       C'251,191,36'
+#define TMX_BAR        C'30,64,110'
 
 //+------------------------------------------------------------------+
 //| Formatting: unknown -> blank                                      |
@@ -250,10 +252,12 @@ private:
 
    void              SetColumns(void)
      {
-      string titles[TMX_NCOLS]= {"Position","Symbol","Side","Opened (server)","Held min","Lots","P/L","Comm.","Swap","Fee",
-                                 "MAE","MAE","MFE","MFE","Exit eff %","R","SL entry","TP entry","SL/TP chg","Data"
+      // Costs (commission, swap, fee) are on each position's detail page, not
+      // in the table (founder decision, 2 Dec 2026).
+      string titles[TMX_NCOLS]= {"Position","Symbol","Side","Opened (server)","Held min","Lots","P/L",
+                                 "MAE","MAE","MFE","MFE","Left","Left","Exit eff %","R","SL entry","TP entry","SL/TP chg","Data"
                                 };
-      bool right[TMX_NCOLS]= {false,false,false,false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false};
+      bool right[TMX_NCOLS]= {false,false,false,false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false};
       for(int i=0; i<TMX_NCOLS; i++)
         {
          m_titles[i]=titles[i];
@@ -287,28 +291,36 @@ private:
          return(TMXFmt(row.gross,row.cd));
         }
       if(col==7)
-         return(TMXFmt(row.comm,row.cd));
-      if(col==8)
-         return(TMXFmt(row.swp,row.cd));
-      if(col==9)
-         return(TMXFmt(row.fee,row.cd));
-      if(col==10)
          return(show_pips ? TMXFmt(row.mae_pips,1) : TMXFmtL(row.mae_pts));
-      if(col==11)
+      if(col==8)
          return(TMXFmt(row.mae_money,row.cd));
-      if(col==12)
+      if(col==9)
          return(show_pips ? TMXFmt(row.mfe_pips,1) : TMXFmtL(row.mfe_pts));
-      if(col==13)
+      if(col==10)
          return(TMXFmt(row.mfe_money,row.cd));
-      if(col==14)
+      if(col==11 || col==12)
+        {
+         // "+" = at least this much: SL not reached within 24 h, or SL and TP in one minute
+         string v=(col==11 ? (show_pips ? TMXFmt(row.left_pips,1) : TMXFmtL(row.left_pts)) : TMXFmt(row.left_money,row.cd));
+         if(v!="" && (row.left_end=="not_reached" || row.left_end=="ambiguous"))
+            v+="+";
+         if(row.left_pts!=LONG_MIN && row.left_pts>0)
+            clr=TMX_LEFT;
+         return(v);
+        }
+      if(col==13)
          return(TMXFmt(row.eff,1));
-      if(col==15)
+      if(col==14)
+        {
+         if(!TMIsNull(row.r))
+            clr=(row.r>=0.0 ? TMX_POS : TMX_NEG);
          return(TMXFmt(row.r,2));
-      if(col==16)
+        }
+      if(col==15)
          return(TMXFmt(row.sl_entry,row.digits));
-      if(col==17)
+      if(col==16)
          return(TMXFmt(row.tp_entry,row.digits));
-      if(col==18)
+      if(col==17)
          return(IntegerToString(row.changes));
       clr=(row.precision=="tick" ? TMX_TEXT : TMX_MUTED);
       return(TMXPrecisionLabel(row.precision));
@@ -351,6 +363,41 @@ private:
       return(s);
      }
 
+   /** "350 pts | 35.00 USD | 35.0 pip (0.10 lots kept open)" */
+   string            LeftText(TMXRow &row,CTMJson *left)
+     {
+      if(row.left_pts==LONG_MIN)
+         return(row.left_end=="no_sl" ? "blank: no SL at close" : "blank: no price data");
+      string s=(row.left_end=="not_reached" || row.left_end=="ambiguous" ? "at least " : "")+IntegerToString(row.left_pts)+" pts";
+      if(!TMIsNull(row.left_money))
+         s=Join(s,DoubleToString(row.left_money,row.cd)+" "+row.currency);
+      if(!TMIsNull(row.left_pips))
+         s=Join(s,DoubleToString(row.left_pips,1)+" pip");
+      if(left!=NULL)
+         s+="  ("+TMXFmt(TMJDouble(left.Get("lots")),2)+" lots)";
+      return(s);
+     }
+
+   string            LeftEndText(TMXRow &row,CTMJson *left)
+     {
+      if(left==NULL)
+         return("");
+      int dg=row.digits;
+      string best=TMXFmt(TMJDouble(left.Get("best_price")),dg);
+      string e=row.left_end;
+      if(e=="sl")
+         return("SL "+TMXFmt(TMJDouble(left.Get("sl_level")),dg)+" hit; best before it "+best);
+      if(e=="tp")
+         return("TP "+TMXFmt(TMJDouble(left.Get("tp_level")),dg)+" would have closed it");
+      if(e=="not_reached")
+         return("SL not reached within 24 h; best "+best);
+      if(e=="ambiguous")
+         return("SL and TP in the same minute; best before "+best);
+      if(e=="no_sl")
+         return("no SL at close");
+      return("no price data after the exit");
+     }
+
    void              BuildDetail(TMXRow &row)
      {
       ArrayResize(m_keys,0);
@@ -362,9 +409,7 @@ private:
       Add("Closed (server time)",TMXTime(row.close_srv,true));
       Add("Held",TMXFmt(row.duration,1)+" min");
       Add("P/L (before costs)",TMXFmt(row.gross,row.cd)+" "+row.currency);
-      Add("Commission",TMXFmt(row.comm,row.cd)+" "+row.currency);
-      Add("Swap",TMXFmt(row.swp,row.cd)+" "+row.currency);
-      Add("Fee",TMXFmt(row.fee,row.cd)+" "+row.currency);
+      Add("Costs (own expenses)","commission "+TMXFmt(row.comm,row.cd)+" | swap "+TMXFmt(row.swp,row.cd)+" | fee "+TMXFmt(row.fee,row.cd)+" "+row.currency);
       Add("Entry / exit price",TMXFmt(row.entry_vwap,dg)+"  ->  "+TMXFmt(row.exit_vwap,dg));
       string result=IntegerToString(row.realized_pts)+" pts";
       if(!TMIsNull(row.realized_pips))
@@ -416,7 +461,7 @@ private:
          if(!TMSameLevel(ot,nt))
             what=Join(what,"TP "+(TMIsNull(ot) ? "none" : TMXFmt(ot,dg))+" -> "+(TMIsNull(nt) ? "none" : TMXFmt(nt,dg)));
          string src=TMJString(e.Get("source"));
-         Add("   "+TMXClock(TMJLong(e.Get("time_msc"))+off)+(src=="history" ? " (by)" : ""),what);
+         Add("   "+TMXClock(TMJLong(e.Get("time_msc"))+off)+(src=="history" ? " (seen at close)" : ""),what);
         }
 
       string pd=TMXPrecisionLabel(row.precision);
@@ -439,9 +484,14 @@ private:
 
       CTMJson *post=rec.Get("post_exit");
       if(TMJIsNull(post))
-         Add("After the exit","available 4 h after the close (keep the expert running)");
+        {
+         Add("Left on the table","available 24 h after the close");
+         Add("After the exit","available 24 h after the close");
+        }
       else
         {
+         Add("Left on the table",LeftText(row,post.Get("left_on_table")));
+         Add("   how it ended",LeftEndText(row,post.Get("left_on_table")));
          CTMJson *w=post.Get("windows");
          for(int i=0; i<w.Size(); i++)
            {
@@ -582,9 +632,9 @@ public:
          for(int c=0; c<TMX_NCOLS; c++)
            {
             string title=m_titles[c];
-            if(c==10 || c==12)
+            if(c==7 || c==9 || c==11)
                title+=(show_pips ? " pip" : " pts");
-            if(c==11 || c==13)
+            if(c==8 || c==10 || c==12)
                title+=" "+ccy;
             heads[c]=title;
             int w=TMXTextWidth(title,fs);
@@ -645,18 +695,30 @@ public:
          string rid="TMX_r"+IntegerToString(i);
          color bg=(i%2==0 ? TMX_BG : TMX_BG_ALT);
          TMXRect(rid+"_bg",m_x0+1,y,m_w-2,line_h,bg,bg);
+         // win / loss edge (P/L before costs)
+         int ri=order[first+i];
+         color edge=(TMIsNull(rows[ri].gross) ? TMX_MUTED : (rows[ri].gross>=0.0 ? TMX_POS : TMX_NEG));
+         TMXRect(rid+"_edge",m_x0+1,y+Px(2),Px(3),line_h-Px(4),edge,edge);
          x=m_x0+pad;
          for(int c=0; c<shown; c++)
            {
             int tx=(m_right[c] ? x+m_col_w[c]-pad : x);
+            if(c==13 && !TMIsNull(rows[ri].eff))
+              {
+               // exit efficiency bar: share of the best price (MFE) kept
+               int bar_w=(int)MathRound((m_col_w[c]-2*pad)*MathMin(MathMax(rows[ri].eff,0.0),100.0)/100.0);
+               if(bar_w>0)
+                  TMXRect(rid+"_eff",x+m_col_w[c]-pad-bar_w,y+Px(3),bar_w,line_h-Px(6),TMX_BAR,TMX_BAR);
+              }
             TMXLabel(rid+"_c"+IntegerToString(c),tx,y+Px(4),cells[i*TMX_NCOLS+c],colors[i*TMX_NCOLS+c],fs,m_right[c]);
             x+=m_col_w[c];
            }
         }
+      // Two labels: an MT5 label shows at most 63 characters.
       string hint="Click a row for details. Blank = not available.";
-      if(shown<TMX_NCOLS)
-         hint+="  Some columns are hidden: widen the chart or lower the font size.";
+      string hint2=(shown<TMX_NCOLS ? "Some columns are hidden: widen the chart." : "Left + = at least (SL not reached in 24 h).");
       TMXLabel("TMX_hint",m_x0+Px(10),m_y0+m_h-line_h,hint,TMX_MUTED,fs,false);
+      TMXLabel("TMX_hint2",m_x0+Px(10)+TMXTextWidth(hint,fs)+Px(16),m_y0+m_h-line_h,hint2,TMX_MUTED,fs,false);
      }
 
    /** Draws the dashboard. Does nothing when nothing visible has changed

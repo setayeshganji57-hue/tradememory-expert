@@ -283,11 +283,43 @@ export const postExitWindowSchema = z
   })
   .strict();
 
+/** Profit left on the table (SPEC §7.1, formula v2-connector). Values are
+ * null when there was no SL at close (`no_sl`) or no price data (`unknown`). */
+export const leftOnTableSchema = z
+  .object({
+    minutes: z.literal(1440),
+    from_msc: utcMsc,
+    to_msc: utcMsc,
+    precision: precisionSchema,
+    tick_count: nonNegInt,
+    sl_level: nullableLevel,
+    tp_level: nullableLevel,
+    end: z.enum(["sl", "tp", "not_reached", "ambiguous", "no_sl", "unknown"]),
+    end_time_msc: utcMsc.nullable(),
+    best_price: price.nullable(),
+    best_time_msc: utcMsc.nullable(),
+    points: nonNegInt.nullable(),
+    lots: volume,
+    money_per_point_per_lot: z.number().finite().nonnegative().nullable(),
+    money_derived: money.nullable(),
+  })
+  .strict()
+  .superRefine((l, ctx) => {
+    const blank = l.end === "no_sl" || l.end === "unknown";
+    if (blank !== (l.points === null)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["points"], message: "points are null exactly when end is no_sl or unknown" });
+    }
+    if ((l.end === "no_sl") !== (l.sl_level === null)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["end"], message: "end is no_sl exactly when there is no SL at close" });
+    }
+  });
+
 export const postExitSchema = z
   .object({
     reference_price: price,
     price_side: z.enum(["bid", "ask"]),
     windows: z.array(postExitWindowSchema).length(POST_EXIT_WINDOWS_MINUTES.length),
+    left_on_table: leftOnTableSchema,
   })
   .strict()
   .refine(
@@ -336,6 +368,8 @@ export const positionRecordSchema = z
     schema_version: z.literal(CONTRACT_SCHEMA_VERSION),
     revision: z.union([z.literal(1), z.literal(2)]),
     connector_version: semver,
+    /** Calculation version that produced this record (rebuild.ts FORMULA_VERSION). */
+    formula_version: z.string().regex(/^v[0-9]+-connector$/),
     account: accountSchema,
     logical_position_id: logicalPositionId,
     position_id: digitString,

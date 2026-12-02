@@ -19,7 +19,7 @@
  *  - Unknown is null, never 0.
  */
 
-export const FORMULA_VERSION = "v1-connector";
+export const FORMULA_VERSION = "v2-connector";
 export const CASE_FORMAT = "tm-connector-case/1";
 
 /** Volume is handled as an integer number of 1e-8 lots so that
@@ -30,6 +30,8 @@ export const GAP_THRESHOLD_MS = 300_000;
 export const BAR_MS = 60_000;
 export const DAY_MS = 86_400_000;
 export const POST_EXIT_MINUTES = [15, 60, 240] as const;
+/** "Left on the table" looks up to 24 hours past the exit (SPEC §7.1, founder decision 2 Dec 2026). */
+export const LEFT_ON_TABLE_MINUTES = 1440;
 
 // ------------------------------------------------------------------
 // Input types (the "case" format, shared with the EA's audit export)
@@ -180,7 +182,34 @@ export type PostExitWindow = {
   first_hit: FirstHit;
 };
 
-export type PostExitResult = { reference_price: number; price_side: "bid" | "ask"; windows: PostExitWindow[] };
+/** How the "left on the table" search ended (SPEC §7.1). */
+export type LeftEnd = "sl" | "tp" | "not_reached" | "ambiguous" | "no_sl" | "unknown";
+
+export type LeftOnTable = {
+  minutes: number;
+  from_msc: number;
+  to_msc: number;
+  precision: Precision;
+  tick_count: number;
+  sl_level: number | null;
+  tp_level: number | null;
+  end: LeftEnd;
+  end_time_msc: number | null;
+  best_price: number | null;
+  best_time_msc: number | null;
+  points: number | null;
+  /** Volume closed by the final exit: the size that would have stayed open. */
+  lots: number;
+  money_per_point_per_lot: number | null;
+  money_derived: number | null;
+};
+
+export type PostExitResult = {
+  reference_price: number;
+  price_side: "bid" | "ask";
+  windows: PostExitWindow[];
+  left_on_table: LeftOnTable;
+};
 
 export type LogicalResult = {
   logical_position_id: string;
@@ -759,23 +788,138 @@ function firstHit(tp: WouldHit, tpT: number | null, sl: WouldHit, slT: number | 
   return "ambiguous";
 }
 
-function computePostExit(input: CaseInput, direction: Side, close: number, reference: number, tp: number | null, sl: number | null): PostExitResult {
+/** Precision label and tick count for a post-exit window (SPEC §7, §11). */
+function postPrecision(input: CaseInput, direction: Side, from: number, to: number): { precision: Precision; tickCount: number } {
+  if (input.post_exit.ticks_status === "ok") {
+    const g = gapInfo(input.ticks, direction, from, to, input.bars_status, input.bars);
+    return { precision: g.unprovenGap ? "tick_with_gaps" : "tick", tickCount: g.tickCount };
+  }
+  if (input.bars_status === "ok" && hasBarsInRange(input.bars, from, to)) return { precision: "m1_estimated", tickCount: 0 };
+  return { precision: "unavailable", tickCount: 0 };
+}
+
+/** Profit left on the table (SPEC §7.1): had the size closed at the final
+ * exit stayed open, the best price it could still have reached before the
+ * SL at close was touched, capped at the TP at close, within 24 hours. */
+function computeLeftOnTable(
+  input: CaseInput,
+  direction: Side,
+  close: number,
+  reference: number,
+  tp: number | null,
+  sl: number | null,
+  lots: number,
+  mppl: number | null
+): LeftOnTable {
+  const point = input.symbol.point;
+  const from = close + 1;
+  const to = close + LEFT_ON_TABLE_MINUTES * 60_000;
+  const { precision, tickCount } = postPrecision(input, direction, from, to);
+  const out: LeftOnTable = {
+    minutes: LEFT_ON_TABLE_MINUTES,
+    from_msc: from,
+    to_msc: to,
+    precision,
+    tick_count: tickCount,
+    sl_level: sl,
+    tp_level: tp,
+    end: "not_reached",
+    end_time_msc: null,
+    best_price: null,
+    best_time_msc: null,
+    points: null,
+    lots,
+    money_per_point_per_lot: mppl,
+    money_derived: null,
+  };
+  if (sl === null) {
+    out.end = "no_sl";
+    return out;
+  }
+  if (precision === "unavailable") {
+    out.end = "unknown";
+    return out;
+  }
+
+  let best: number | null = null;
+  let bestT: number | null = null;
+  let end: LeftEnd = "not_reached";
+  let endT: number | null = null;
+  // One observation; returns true when the trade would have closed here.
+  // An observation that touches the SL is not counted (the trade was over);
+  // under M1 that is a minimum, because the order inside the minute is unknown.
+  const step = (t: number, favourable: number, adverse: number): boolean => {
+    const slHit = slCrossed(direction, adverse, sl);
+    const tpHit = tp !== null && tpCrossed(direction, favourable, tp);
+    if (slHit && tpHit) {
+      end = "ambiguous";
+      endT = t;
+      return true;
+    }
+    if (slHit) {
+      end = "sl";
+      endT = t;
+      return true;
+    }
+    if (tpHit) {
+      best = tp;
+      bestT = t;
+      end = "tp";
+      endT = t;
+      return true;
+    }
+    if (best === null || (direction === "buy" ? favourable > best : favourable < best)) {
+      best = favourable;
+      bestT = t;
+    }
+    return false;
+  };
+
+  if (precision === "tick" || precision === "tick_with_gaps") {
+    for (const tk of input.ticks) {
+      if (tk[0] < from || tk[0] > to) continue;
+      const p = sidePrice(tk, direction);
+      if (p <= 0) continue;
+      if (step(tk[0], p, p)) break;
+    }
+  } else {
+    for (const b of input.bars) {
+      if (!barInRange(b, from, to)) continue;
+      const spread = direction === "buy" ? 0 : b[3] * point;
+      const high = b[1] + spread;
+      const low = b[2] + spread;
+      const stop = direction === "buy" ? step(b[0], high, low) : step(b[0], low, high);
+      if (stop) break;
+    }
+  }
+
+  const bestPx = best as number | null;
+  const points = bestPx === null ? 0 : pointsFromDiff(direction === "buy" ? bestPx - reference : reference - bestPx, point);
+  out.end = end;
+  out.end_time_msc = endT;
+  out.best_price = bestPx;
+  out.best_time_msc = bestT;
+  out.points = points;
+  out.money_derived = mppl === null ? null : roundHalfAway(points * lots * mppl, input.account.currency_digits);
+  return out;
+}
+
+function computePostExit(
+  input: CaseInput,
+  direction: Side,
+  close: number,
+  reference: number,
+  tp: number | null,
+  sl: number | null,
+  lastLots: number,
+  lastMppl: number | null
+): PostExitResult {
   const point = input.symbol.point;
   const from = close + 1;
   const windows: PostExitWindow[] = [];
   for (const minutes of POST_EXIT_MINUTES) {
     const to = close + minutes * 60_000;
-    let precision: Precision;
-    let tickCount = 0;
-    if (input.post_exit.ticks_status === "ok") {
-      const g = gapInfo(input.ticks, direction, from, to, input.bars_status, input.bars);
-      tickCount = g.tickCount;
-      precision = g.unprovenGap ? "tick_with_gaps" : "tick";
-    } else if (input.bars_status === "ok" && hasBarsInRange(input.bars, from, to)) {
-      precision = "m1_estimated";
-    } else {
-      precision = "unavailable";
-    }
+    const { precision, tickCount } = postPrecision(input, direction, from, to);
 
     let best: number | null = null;
     let bestT: number | null = null;
@@ -845,7 +989,12 @@ function computePostExit(input: CaseInput, direction: Side, close: number, refer
       first_hit: firstHit(tpHit, tpHit === "yes" ? tpT : null, slHit, slHit === "yes" ? slT : null),
     });
   }
-  return { reference_price: reference, price_side: direction === "buy" ? "bid" : "ask", windows };
+  return {
+    reference_price: reference,
+    price_side: direction === "buy" ? "bid" : "ask",
+    windows,
+    left_on_table: computeLeftOnTable(input, direction, close, reference, tp, sl, lastLots, lastMppl),
+  };
 }
 
 // ------------------------------------------------------------------
@@ -882,7 +1031,16 @@ export function rebuildCase(input: CaseInput): CaseResult {
       excursion,
       totals: computeTotals(ld, input.account.currency_digits),
       post_exit: input.post_exit.requested
-        ? computePostExit(input, ld.direction, close, last.price, risk.final_tp, risk.final_sl)
+        ? computePostExit(
+            input,
+            ld.direction,
+            close,
+            last.price,
+            risk.final_tp,
+            risk.final_sl,
+            ld.parts[ld.parts.length - 1]!.units / VOLUME_UNITS_PER_LOT,
+            excursion.segments.length > 0 ? excursion.segments[excursion.segments.length - 1]!.money_per_point_per_lot : null
+          )
         : null,
     };
   });

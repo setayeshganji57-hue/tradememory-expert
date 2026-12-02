@@ -46,6 +46,8 @@ const MONEY_KEYS = new Set([
   "fee",
   "net_profit",
   "profit",
+  "money_derived",
+  "left_money_derived",
 ]);
 
 const EIGHT_DECIMAL_KEYS = new Set(["open_lots", "volume", "money_per_point_per_lot", "lots"]);
@@ -59,6 +61,7 @@ const ONE_DECIMAL_KEYS = new Set([
   "mfe_minutes",
   "duration_minutes",
   "exit_efficiency_pct",
+  "left_pips",
 ]);
 
 /** Decimal places a numeric field is compared at; null = exact. */

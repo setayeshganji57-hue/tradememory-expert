@@ -50,8 +50,8 @@ function mismatches(c: CaseFile, actual: unknown) {
 }
 
 describe("connector fixtures — inventory", () => {
-  it("has all 14 fixtures the brief requires plus the C1 extras (21 in total)", () => {
-    expect(caseFiles).toEqual(Array.from({ length: 21 }, (_, i) => `F${String(i + 1).padStart(2, "0")}.json`));
+  it("has all 14 fixtures the brief requires plus the C1 and E1.5 extras (23 in total)", () => {
+    expect(caseFiles).toEqual(Array.from({ length: 23 }, (_, i) => `F${String(i + 1).padStart(2, "0")}.json`));
   });
 
   it.each(caseFiles)("%s is a well-formed case file with a hand calculation", (file) => {

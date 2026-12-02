@@ -1,0 +1,270 @@
+{
+ "format": "tm-connector-case/1",
+ "id": "F23",
+ "name": "Left on the table: SL not reached within 24 h, window end included (sell, ticks)",
+ "hand_calculation": [
+  "Hedging sell 0.30 EURUSD at 1.10000, SL 1.10050, no TP; closed at 1.09900 at T+600s. Value of a point per lot: 1.00 USD.",
+  "Left on the table, measured on Ask: 1.09880, 1.09800, 1.09750, 1.10040 (below the SL 1.10050, not touched), 1.09700 at exactly exit + 24 h (inside: the window end is included). The 1.09000 tick 1 ms later is outside.",
+  "SL never touched within 24 h -> end 'not_reached' (shown as a minimum). Best 1.09700 -> (1.09900 - 1.09700) / 0.00001 = 200 points; 200 x 0.30 x 1.00 = 60.00 USD."
+ ],
+ "input": {
+  "account": {
+   "currency_digits": 2,
+   "margin_mode": "hedging"
+  },
+  "symbol": {
+   "name": "EURUSD",
+   "digits": 5,
+   "point": 0.00001
+  },
+  "deals": [
+   {
+    "ticket": "231",
+    "order": "231",
+    "position_id": "1023",
+    "entry": "in",
+    "type": "sell",
+    "time_msc": 1795420800000,
+    "price": 1.1,
+    "volume": 0.3,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 0,
+    "reason": "client",
+    "sl": 1.1005,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   },
+   {
+    "ticket": "232",
+    "order": "232",
+    "position_id": "1023",
+    "entry": "out",
+    "type": "buy",
+    "time_msc": 1795421400000,
+    "price": 1.099,
+    "volume": 0.3,
+    "commission": 0,
+    "swap": 0,
+    "fee": 0,
+    "profit": 30,
+    "reason": "client",
+    "sl": 1.1005,
+    "tp": null,
+    "magic": "0",
+    "comment": ""
+   }
+  ],
+  "live_events": [],
+  "ticks_status": "ok",
+  "ticks": [
+   [
+    1795420800000,
+    1.1,
+    1.10002
+   ],
+   [
+    1795421100000,
+    1.09948,
+    1.0995
+   ],
+   [
+    1795421400000,
+    1.099,
+    1.09902
+   ],
+   [
+    1795421700000,
+    1.09878,
+    1.0988
+   ],
+   [
+    1795424400000,
+    1.09798,
+    1.098
+   ],
+   [
+    1795464600000,
+    1.09748,
+    1.0975
+   ],
+   [
+    1795501400000,
+    1.10038,
+    1.1004
+   ],
+   [
+    1795507800000,
+    1.09698,
+    1.097
+   ],
+   [
+    1795507800001,
+    1.08998,
+    1.09
+   ]
+  ],
+  "bars_status": "ok",
+  "bars": [],
+  "money_per_point_per_lot": {
+   "default": 1,
+   "overrides": []
+  },
+  "post_exit": {
+   "requested": true,
+   "ticks_status": "ok"
+  }
+ },
+ "expected": {
+  "logical": [
+   {
+    "logical_position_id": "1023",
+    "logical_index": 0,
+    "direction": "sell",
+    "open_time_msc": 1795420800000,
+    "close_time_msc": 1795421400000,
+    "deals": [
+     {
+      "ticket": "231",
+      "entry": "in",
+      "attribution": null
+     },
+     {
+      "ticket": "232",
+      "entry": "out",
+      "attribution": null
+     }
+    ],
+    "tick_chunks": [
+     [
+      1795420800000,
+      1795421400000
+     ]
+    ],
+    "risk": {
+     "sl_at_entry": 1.1005,
+     "tp_at_entry": null,
+     "sl_at_entry_source": "order",
+     "no_sl_at_entry": false,
+     "sl_set_seconds_after_entry": null,
+     "final_sl": 1.1005,
+     "final_tp": null,
+     "initial_risk_points": 50
+    },
+    "sl_tp_events": [],
+    "excursion": {
+     "precision": "tick",
+     "price_side": "ask",
+     "mae_points": 2,
+     "mae_price": 1.10002,
+     "mae_time_msc": 1795420800000,
+     "mfe_points": 100,
+     "mfe_price": 1.099,
+     "mfe_time_msc": 1795421400000,
+     "mae_money_derived": 0.6,
+     "mfe_money_derived": 30,
+     "tick_count": 3,
+     "longest_gap_ms": 300000,
+     "segments": [
+      {
+       "from_msc": 1795420800000,
+       "to_msc": 1795421400000,
+       "avg_entry": 1.1,
+       "open_lots": 0.3,
+       "mae_points": 2,
+       "mfe_points": 100,
+       "money_per_point_per_lot": 1
+      }
+     ]
+    },
+    "totals": {
+     "gross_profit": 30,
+     "commission": 0,
+     "swap": 0,
+     "fee": 0,
+     "net_profit": 30
+    },
+    "post_exit": {
+     "reference_price": 1.099,
+     "price_side": "ask",
+     "windows": [
+      {
+       "minutes": 15,
+       "from_msc": 1795421400001,
+       "to_msc": 1795422300000,
+       "precision": "tick",
+       "tick_count": 1,
+       "best_price": 1.0988,
+       "best_time_msc": 1795421700000,
+       "worst_price": 1.0988,
+       "worst_time_msc": 1795421700000,
+       "tp_level": null,
+       "sl_level": 1.1005,
+       "tp_would_hit": "not_applicable",
+       "tp_hit_time_msc": null,
+       "sl_would_hit": "no",
+       "sl_hit_time_msc": null,
+       "first_hit": "neither"
+      },
+      {
+       "minutes": 60,
+       "from_msc": 1795421400001,
+       "to_msc": 1795425000000,
+       "precision": "tick",
+       "tick_count": 2,
+       "best_price": 1.098,
+       "best_time_msc": 1795424400000,
+       "worst_price": 1.0988,
+       "worst_time_msc": 1795421700000,
+       "tp_level": null,
+       "sl_level": 1.1005,
+       "tp_would_hit": "not_applicable",
+       "tp_hit_time_msc": null,
+       "sl_would_hit": "no",
+       "sl_hit_time_msc": null,
+       "first_hit": "neither"
+      },
+      {
+       "minutes": 240,
+       "from_msc": 1795421400001,
+       "to_msc": 1795435800000,
+       "precision": "tick",
+       "tick_count": 2,
+       "best_price": 1.098,
+       "best_time_msc": 1795424400000,
+       "worst_price": 1.0988,
+       "worst_time_msc": 1795421700000,
+       "tp_level": null,
+       "sl_level": 1.1005,
+       "tp_would_hit": "not_applicable",
+       "tp_hit_time_msc": null,
+       "sl_would_hit": "no",
+       "sl_hit_time_msc": null,
+       "first_hit": "neither"
+      }
+     ],
+     "left_on_table": {
+      "minutes": 1440,
+      "from_msc": 1795421400001,
+      "to_msc": 1795507800000,
+      "precision": "tick",
+      "tick_count": 5,
+      "sl_level": 1.1005,
+      "tp_level": null,
+      "end": "not_reached",
+      "end_time_msc": null,
+      "best_price": 1.097,
+      "best_time_msc": 1795507800000,
+      "points": 200,
+      "lots": 0.3,
+      "money_per_point_per_lot": 1,
+      "money_derived": 60
+     }
+    }
+   }
+  ],
+  "open_remainder": false
+ }
+}

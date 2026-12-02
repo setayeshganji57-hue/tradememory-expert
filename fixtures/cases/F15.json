@@ -8,7 +8,10 @@
   "Ask highs: 2001.00+0.20 = 2001.20, 2000.50+0.25 = 2000.75, 1999.20+0.30 = 1999.50 → MAE = 2001.20 − 2000.00 → 120 points at bar T.",
   "Ask lows: 1999.20, 1997.80+0.25 = 1998.05, 1998.30, exit fill 1998.50 → MFE = 2000.00 − 1998.05 → 195 points at bar T+60s. Money 12.00 / 19.50.",
   "Post-exit (from T+150.001s) uses bars overlapping each window. 15 min: ask lows 1998.30, 1996.80, 1999.30, 1998.30 → best 1996.80 (bar T+180s), TP 1997 crossed there; ask highs max 2002.40 (bar T+300s), SL 2002 crossed there → first hit TP.",
-  "60 and 240 min add bar T+1200s (ask high 2003.30 → worst 2003.30)."
+  "60 and 240 min add bar T+1200s (ask high 2003.30 → worst 2003.30).",
+  "Left on the table (SPEC 7.1, 24 h, SL/TP at close 2002.00/1997.00, Ask side): bar T+120s (the exit minute, included) ask low 1998.00+0.30 = 1998.30, ask high 1999.50 -> neither level, best 1998.30.",
+  "Bar T+180s: ask low 1996.50+0.30 = 1996.80 <= TP 1997.00, ask high 1998.90 < SL -> the trade would have closed at the TP: best = 1997.00 (capped), end 'tp'.",
+  "(1998.50 - 1997.00) / 0.01 = 150 points; 150 x 0.10 lot x 1.00 = 15.00 USD."
  ],
  "input": {
   "account": {
@@ -250,7 +253,24 @@
        "sl_hit_time_msc": 1795421100000,
        "first_hit": "tp"
       }
-     ]
+     ],
+     "left_on_table": {
+      "minutes": 1440,
+      "from_msc": 1795420950001,
+      "to_msc": 1795507350000,
+      "precision": "m1_estimated",
+      "tick_count": 0,
+      "sl_level": 2002,
+      "tp_level": 1997,
+      "end": "tp",
+      "end_time_msc": 1795420980000,
+      "best_price": 1997,
+      "best_time_msc": 1795420980000,
+      "points": 150,
+      "lots": 0.1,
+      "money_per_point_per_lot": 1,
+      "money_derived": 15
+     }
     }
    }
   ],

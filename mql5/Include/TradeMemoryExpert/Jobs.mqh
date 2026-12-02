@@ -53,6 +53,17 @@ private:
       // ':' (netting ids) is not allowed in Windows file names; TMSafeName maps it to '_'.
       return(folder+"\\records\\"+TMSafeName(logical_id)+"_r"+IntegerToString(rev)+".json");
      }
+   /** A saved record counts only if this calculation version wrote it; an
+    *  older record (e.g. without "left on the table") is calculated again. */
+   bool              IsCurrent(const string path)
+     {
+      if(!FileIsExist(path,FILE_COMMON))
+         return(false);
+      string text="";
+      if(!TMReadTextFile(path,text))
+         return(false);
+      return(TMRecordTextIsCurrent(text));
+     }
    bool              Waiting(void)
      {
       return(GetTickCount64()<m_next_try);
@@ -126,7 +137,7 @@ private:
             continue;   // before the "History from" input: not rebuilt
          string id=res.logical[r].id;
          long close_msc=res.logical[r].close_msc;
-         bool has_r2=FileIsExist(RecordPath(folder,id,2),FILE_COMMON);
+         bool has_r2=IsCurrent(RecordPath(folder,id,2));
          if(has_r2)
             continue;
          all_final=false;
@@ -137,7 +148,7 @@ private:
             if(now>=close_msc+TM_REV1_SETTLE_MS)
                target=1;
          long due=(target==0 ? close_msc+TM_REV1_SETTLE_MS : close_msc+TM_REV2_DELAY_MS);
-         if(target==1 && FileIsExist(RecordPath(folder,id,1),FILE_COMMON))
+         if(target==1 && IsCurrent(RecordPath(folder,id,1)))
             target=0;
          if(target==0)
            {

@@ -6,6 +6,7 @@
 #ifndef TM_CASEJSON_MQH
 #define TM_CASEJSON_MQH
 
+#include <TradeMemoryExpert\Config.mqh>
 #include <TradeMemoryExpert\Types.mqh>
 #include <TradeMemoryExpert\Json.mqh>
 
@@ -66,6 +67,42 @@ string TMHitText(const int v)
    if(v==TM_HIT_NA)
       return("not_applicable");
    return("unknown");
+  }
+
+string TMLeftEndText(const int v)
+  {
+   if(v==TM_LEFT_SL)
+      return("sl");
+   if(v==TM_LEFT_TP)
+      return("tp");
+   if(v==TM_LEFT_NOT_REACHED)
+      return("not_reached");
+   if(v==TM_LEFT_AMBIGUOUS)
+      return("ambiguous");
+   if(v==TM_LEFT_NO_SL)
+      return("no_sl");
+   return("unknown");
+  }
+
+/** "left_on_table" object (SPEC s.7.1); times shifted by `off` ms (0 = server time). */
+string TMLeftJson(CTMCaseResult &res,const int r,const int dg,const int cd,const long close_msc,const long off)
+  {
+   string s="{\"minutes\":"+IntegerToString(TM_LEFT_MINUTES);
+   s+=",\"from_msc\":"+IntegerToString(close_msc+1-off);
+   s+=",\"to_msc\":"+IntegerToString(close_msc+(long)TM_LEFT_MINUTES*60000-off);
+   s+=",\"precision\":\""+TMPrecisionText(res.logical[r].left_precision)+"\"";
+   s+=",\"tick_count\":"+TMJInt64(res.logical[r].left_ticks);
+   s+=",\"sl_level\":"+TMJNum(res.logical[r].final_sl,dg);
+   s+=",\"tp_level\":"+TMJNum(res.logical[r].final_tp,dg);
+   s+=",\"end\":\""+TMLeftEndText(res.logical[r].left_end)+"\"";
+   s+=",\"end_time_msc\":"+(res.logical[r].left_end_t==LONG_MIN ? "null" : IntegerToString(res.logical[r].left_end_t-off));
+   s+=",\"best_price\":"+TMJNum(res.logical[r].left_best,dg);
+   s+=",\"best_time_msc\":"+(res.logical[r].left_best_t==LONG_MIN ? "null" : IntegerToString(res.logical[r].left_best_t-off));
+   s+=",\"points\":"+TMJInt64(res.logical[r].left_points);
+   s+=",\"lots\":"+TMJNum(res.logical[r].left_lots,8);
+   s+=",\"money_per_point_per_lot\":"+TMJNum(res.logical[r].left_mppl,8);
+   s+=",\"money_derived\":"+TMJNum(res.logical[r].left_money,cd)+"}";
+   return(s);
   }
 
 string TMFirstHitText(const int v)
@@ -370,7 +407,7 @@ string TMResultToJson(CTMCaseInput &in,CTMCaseResult &res)
             s+=",\"sl_hit_time_msc\":"+TMJInt64(res.windows[i].sl_t);
             s+=",\"first_hit\":\""+TMFirstHitText(res.windows[i].first_hit)+"\"}";
            }
-         s+="]}";
+         s+="],\"left_on_table\":"+TMLeftJson(res,r,dg,cd,res.logical[r].close_msc,0)+"}";
         }
       s+="}";
      }
@@ -390,12 +427,12 @@ int TMPrecisionForKey(const string key,const int dg,const int cd)
    if(key=="avg_entry" || key=="entry_vwap" || key=="exit_vwap")
       return(dg+3);
    if(key=="realized_pips" || key=="mae_pips" || key=="mfe_pips" || key=="mae_minutes" || key=="mfe_minutes" ||
-      key=="duration_minutes" || key=="exit_efficiency_pct")
+      key=="duration_minutes" || key=="exit_efficiency_pct" || key=="left_pips")
       return(1);
    if(key=="r_multiple")
       return(2);
    if(key=="mae_money_derived" || key=="mfe_money_derived" || key=="gross_profit" || key=="commission" ||
-      key=="swap" || key=="fee" || key=="net_profit" || key=="profit")
+      key=="swap" || key=="fee" || key=="net_profit" || key=="profit" || key=="money_derived" || key=="left_money_derived")
       return(cd);
    if(key=="open_lots" || key=="volume" || key=="money_per_point_per_lot" || key=="lots")
       return(8);

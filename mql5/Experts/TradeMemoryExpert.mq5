@@ -19,7 +19,7 @@
 #property copyright   "TradeMemory"
 // MT5 file version: the MQL5 Market rejects a major version of 0 ("0.10" gave a
 // compiler warning). The expert's own version is TM_CONNECTOR_VERSION.
-#property version   "1.20"
+#property version   "1.21"
 #property description "TradeMemory Expert: MAE/MFE and trade details for every position, in a table on the chart. Read-only - never trades."
 
 #include <TradeMemoryExpert\Config.mqh>
@@ -309,6 +309,7 @@ int OnInit(void)
   {
    g_tm_log_level=InpLogLevel;
    TMLoadAccount(g_acct);
+   g_dash.Destroy();   // removes anything left on the chart by an earlier run
    g_dash.visible=InpShowTable;
    g_dash.show_pips=InpShowPips;
    g_dash.font_size=(InpFontSize<6 ? 6 : (InpFontSize>16 ? 16 : InpFontSize));
@@ -363,8 +364,8 @@ void OnTimer(void)
       return;
    g_timer_calls++;
    ulong started=GetTickCount64();
-   // Work for up to ~200 ms per second, so the terminal stays responsive.
-   while(GetTickCount64()-started<200)
+   // Work for up to ~100 ms per second, so clicks on the table are answered quickly.
+   while(GetTickCount64()-started<100)
      {
       if(g_job==NULL)
         {
@@ -404,8 +405,8 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(id==CHARTEVENT_OBJECT_CLICK)
      {
       // Buttons are kept between redraws, so release the pressed look first.
-      if(StringFind(sparam,TMX_PREFIX)==0 && ObjectFind(0,sparam)>=0 &&
-         (ENUM_OBJECT)ObjectGetInteger(0,sparam,OBJPROP_TYPE)==OBJ_BUTTON)
+      // (no ObjectFind/ObjectGet here: those wait for the chart)
+      if(StringFind(sparam,TMX_PREFIX)==0)
          ObjectSetInteger(0,sparam,OBJPROP_STATE,false);
       if(g_dash.OnClick(sparam,ArraySize(g_order)))
          Redraw(true);

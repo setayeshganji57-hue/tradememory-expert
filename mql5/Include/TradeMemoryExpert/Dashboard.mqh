@@ -83,99 +83,257 @@ string TMXCut(const string s)
 
 //+------------------------------------------------------------------+
 //| Chart-object helpers. Objects are created once and then only      |
-//| updated in place; each drawing pass records the names it used, so |
-//| that only objects no longer needed are removed. Deleting and      |
-//| re-creating the whole table made it blink (founder's recording,   |
-//| 2 Dec 2026).                                                      |
+//| updated in place (re-creating the table made it blink).           |
+//|                                                                    |
+//| Speed (founder's report, 2 Dec 2026): the expert keeps its own     |
+//| list of the objects it drew and the values it last gave them.     |
+//| It never asks the chart whether an object exists (ObjectFind      |
+//| waits for the chart, ~800 times per redraw before) and only sends |
+//| a property when its value changed.                                |
 //+------------------------------------------------------------------+
-string g_tmx_used[];
-
-void TMXUse(const string name)
+struct TMXObj
   {
-   int n=ArraySize(g_tmx_used);
-   ArrayResize(g_tmx_used,n+1,256);
-   g_tmx_used[n]=name;
+   string            name;
+   int               x;
+   int               y;
+   int               w;
+   int               h;
+   int               size;
+   int               anchor;
+   color             c1;
+   color             c2;
+   string            text;
+   bool              used;
+  };
+
+TMXObj g_tmx_obj[];
+int    g_tmx_cursor=0;
+
+/** Index of a drawn object, or -1. Objects are drawn in the same order on
+ *  every pass, so the search starts where the last one ended. */
+int TMXFind(const string name)
+  {
+   int n=ArraySize(g_tmx_obj);
+   for(int k=0; k<n; k++)
+     {
+      int i=(g_tmx_cursor+k)%n;
+      if(g_tmx_obj[i].name==name)
+        {
+         g_tmx_cursor=i+1;
+         return(i);
+        }
+     }
+   return(-1);
   }
 
-bool TMXWasUsed(const string name)
+/** Finds or creates an object; `fresh` = just created (set everything). */
+int TMXGet(const string name,const ENUM_OBJECT type,const int zorder,bool &fresh)
   {
-   for(int i=0; i<ArraySize(g_tmx_used); i++)
-      if(g_tmx_used[i]==name)
-         return(true);
-   return(false);
+   fresh=false;
+   int i=TMXFind(name);
+   if(i<0)
+     {
+      if(!ObjectCreate(0,name,type,0,0,0))
+         return(-1);
+      ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
+      ObjectSetInteger(0,name,OBJPROP_BACK,false);
+      ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
+      ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
+      ObjectSetInteger(0,name,OBJPROP_ZORDER,zorder);
+      if(type!=OBJ_RECTANGLE_LABEL)
+         ObjectSetString(0,name,OBJPROP_FONT,"Arial");
+      i=ArraySize(g_tmx_obj);
+      ArrayResize(g_tmx_obj,i+1,256);
+      g_tmx_obj[i].name=name;
+      g_tmx_cursor=i+1;
+      fresh=true;
+     }
+   g_tmx_obj[i].used=true;
+   return(i);
+  }
+
+void TMXSetXY(const int i,const bool fresh,const int x,const int y)
+  {
+   if(fresh || g_tmx_obj[i].x!=x)
+     {
+      ObjectSetInteger(0,g_tmx_obj[i].name,OBJPROP_XDISTANCE,x);
+      g_tmx_obj[i].x=x;
+     }
+   if(fresh || g_tmx_obj[i].y!=y)
+     {
+      ObjectSetInteger(0,g_tmx_obj[i].name,OBJPROP_YDISTANCE,y);
+      g_tmx_obj[i].y=y;
+     }
+  }
+
+void TMXSetWH(const int i,const bool fresh,const int w,const int h)
+  {
+   if(fresh || g_tmx_obj[i].w!=w)
+     {
+      ObjectSetInteger(0,g_tmx_obj[i].name,OBJPROP_XSIZE,w);
+      g_tmx_obj[i].w=w;
+     }
+   if(fresh || g_tmx_obj[i].h!=h)
+     {
+      ObjectSetInteger(0,g_tmx_obj[i].name,OBJPROP_YSIZE,h);
+      g_tmx_obj[i].h=h;
+     }
+  }
+
+void TMXSetText(const int i,const bool fresh,const string text,const int size)
+  {
+   if(fresh || g_tmx_obj[i].text!=text)
+     {
+      ObjectSetString(0,g_tmx_obj[i].name,OBJPROP_TEXT,text);
+      g_tmx_obj[i].text=text;
+     }
+   if(fresh || g_tmx_obj[i].size!=size)
+     {
+      ObjectSetInteger(0,g_tmx_obj[i].name,OBJPROP_FONTSIZE,size);
+      g_tmx_obj[i].size=size;
+     }
   }
 
 void TMXRect(const string name,const int x,const int y,const int w,const int h,const color bg,const color border)
   {
-   if(ObjectFind(0,name)<0 && !ObjectCreate(0,name,OBJ_RECTANGLE_LABEL,0,0,0))
+   bool fresh=false;
+   int i=TMXGet(name,OBJ_RECTANGLE_LABEL,10,fresh);
+   if(i<0)
       return;
-   TMXUse(name);
-   ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
-   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
-   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
-   ObjectSetInteger(0,name,OBJPROP_XSIZE,w);
-   ObjectSetInteger(0,name,OBJPROP_YSIZE,h);
-   ObjectSetInteger(0,name,OBJPROP_BGCOLOR,bg);
-   ObjectSetInteger(0,name,OBJPROP_BORDER_TYPE,BORDER_FLAT);
-   ObjectSetInteger(0,name,OBJPROP_COLOR,border);
-   ObjectSetInteger(0,name,OBJPROP_BACK,false);
-   ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
-   ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
-   ObjectSetInteger(0,name,OBJPROP_ZORDER,10);
+   if(fresh)
+      ObjectSetInteger(0,name,OBJPROP_BORDER_TYPE,BORDER_FLAT);
+   TMXSetXY(i,fresh,x,y);
+   TMXSetWH(i,fresh,w,h);
+   if(fresh || g_tmx_obj[i].c1!=bg)
+     {
+      ObjectSetInteger(0,name,OBJPROP_BGCOLOR,bg);
+      g_tmx_obj[i].c1=bg;
+     }
+   if(fresh || g_tmx_obj[i].c2!=border)
+     {
+      ObjectSetInteger(0,name,OBJPROP_COLOR,border);
+      g_tmx_obj[i].c2=border;
+     }
   }
 
 void TMXLabel(const string name,const int x,const int y,const string text,const color clr,const int size,const bool right_align)
   {
-   if(ObjectFind(0,name)<0 && !ObjectCreate(0,name,OBJ_LABEL,0,0,0))
+   bool fresh=false;
+   int i=TMXGet(name,OBJ_LABEL,11,fresh);
+   if(i<0)
       return;
-   TMXUse(name);
-   ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
-   ObjectSetInteger(0,name,OBJPROP_ANCHOR,right_align ? ANCHOR_RIGHT_UPPER : ANCHOR_LEFT_UPPER);
-   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
-   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
+   int anchor=(right_align ? (int)ANCHOR_RIGHT_UPPER : (int)ANCHOR_LEFT_UPPER);
+   if(fresh || g_tmx_obj[i].anchor!=anchor)
+     {
+      ObjectSetInteger(0,name,OBJPROP_ANCHOR,anchor);
+      g_tmx_obj[i].anchor=anchor;
+     }
+   TMXSetXY(i,fresh,x,y);
    // An empty label text makes MT5 show the word "Label": a blank cell is one space.
-   ObjectSetString(0,name,OBJPROP_TEXT,text=="" ? " " : TMXCut(text));
-   ObjectSetString(0,name,OBJPROP_FONT,"Arial");
-   ObjectSetInteger(0,name,OBJPROP_FONTSIZE,size);
-   ObjectSetInteger(0,name,OBJPROP_COLOR,clr);
-   ObjectSetInteger(0,name,OBJPROP_BACK,false);
-   ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
-   ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
-   ObjectSetInteger(0,name,OBJPROP_ZORDER,11);
+   TMXSetText(i,fresh,text=="" ? " " : TMXCut(text),size);
+   if(fresh || g_tmx_obj[i].c1!=clr)
+     {
+      ObjectSetInteger(0,name,OBJPROP_COLOR,clr);
+      g_tmx_obj[i].c1=clr;
+     }
   }
 
 void TMXButton(const string name,const int x,const int y,const int w,const int h,const string text,const color bg,const color fg,const int size)
   {
-   if(ObjectFind(0,name)<0 && !ObjectCreate(0,name,OBJ_BUTTON,0,0,0))
+   bool fresh=false;
+   int i=TMXGet(name,OBJ_BUTTON,12,fresh);
+   if(i<0)
       return;
-   TMXUse(name);
-   ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
-   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
-   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
-   ObjectSetInteger(0,name,OBJPROP_XSIZE,w);
-   ObjectSetInteger(0,name,OBJPROP_YSIZE,h);
-   ObjectSetString(0,name,OBJPROP_TEXT,TMXCut(text));
-   ObjectSetString(0,name,OBJPROP_FONT,"Arial");
-   ObjectSetInteger(0,name,OBJPROP_FONTSIZE,size);
-   ObjectSetInteger(0,name,OBJPROP_COLOR,fg);
-   ObjectSetInteger(0,name,OBJPROP_BGCOLOR,bg);
-   ObjectSetInteger(0,name,OBJPROP_BORDER_COLOR,TMX_BORDER);
-   ObjectSetInteger(0,name,OBJPROP_STATE,false);
-   ObjectSetInteger(0,name,OBJPROP_BACK,false);
-   ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
-   ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
-   ObjectSetInteger(0,name,OBJPROP_ZORDER,12);
+   if(fresh)
+     {
+      ObjectSetInteger(0,name,OBJPROP_BORDER_COLOR,TMX_BORDER);
+      ObjectSetInteger(0,name,OBJPROP_STATE,false);
+     }
+   TMXSetXY(i,fresh,x,y);
+   TMXSetWH(i,fresh,w,h);
+   TMXSetText(i,fresh,TMXCut(text),size);
+   if(fresh || g_tmx_obj[i].c1!=fg)
+     {
+      ObjectSetInteger(0,name,OBJPROP_COLOR,fg);
+      g_tmx_obj[i].c1=fg;
+     }
+   if(fresh || g_tmx_obj[i].c2!=bg)
+     {
+      ObjectSetInteger(0,name,OBJPROP_BGCOLOR,bg);
+      g_tmx_obj[i].c2=bg;
+     }
+  }
+
+/** Changes only the text of an object already drawn (status line updates). */
+void TMXUpdateText(const string name,const string text)
+  {
+   int i=TMXFind(name);
+   if(i<0)
+      return;
+   string t=(text=="" ? " " : TMXCut(text));
+   if(g_tmx_obj[i].text!=t)
+     {
+      ObjectSetString(0,name,OBJPROP_TEXT,t);
+      g_tmx_obj[i].text=t;
+     }
+  }
+
+/** Removes drawn objects: those not used in this pass (unused_only), or all
+ *  except the ones named in keep1/keep2. */
+void TMXRemove(const bool unused_only,const string keep1,const string keep2)
+  {
+   int n=ArraySize(g_tmx_obj);
+   int k=0;
+   for(int i=0; i<n; i++)
+     {
+      string nm=g_tmx_obj[i].name;
+      bool drop=(unused_only ? !g_tmx_obj[i].used : (nm!=keep1 && nm!=keep2));
+      if(drop)
+        {
+         ObjectDelete(0,nm);
+         continue;
+        }
+      if(k!=i)
+         g_tmx_obj[k]=g_tmx_obj[i];
+      k++;
+     }
+   ArrayResize(g_tmx_obj,k,256);
+   g_tmx_cursor=0;
+  }
+
+void TMXMarkUnused(void)
+  {
+   for(int i=0; i<ArraySize(g_tmx_obj); i++)
+      g_tmx_obj[i].used=false;
+   g_tmx_cursor=0;
   }
 
 //+------------------------------------------------------------------+
 //| Text measuring: the real rendered size on this screen (Retina /   |
 //| high-DPI screens draw text larger than its point size suggests).  |
 //+------------------------------------------------------------------+
+int g_tmx_font=0;
+
+/** Selects the measuring font only when the size changes (it was set again
+ *  for every one of ~700 cells per redraw). */
+bool TMXFont(const int size)
+  {
+   if(g_tmx_font==size)
+      return(true);
+   if(!TextSetFont("Arial",-size*10))
+     {
+      g_tmx_font=0;
+      return(false);
+     }
+   g_tmx_font=size;
+   return(true);
+  }
+
 int TMXTextWidth(const string text,const int size)
   {
    uint w=0;
    uint h=0;
-   if(!TextSetFont("Arial",-size*10) || !TextGetSize(text=="" ? " " : text,w,h))
+   if(!TMXFont(size) || !TextGetSize(text=="" ? " " : text,w,h))
       return(StringLen(text)*size);
    return((int)w);
   }
@@ -184,7 +342,7 @@ int TMXTextHeight(const int size)
   {
    uint w=0;
    uint h=0;
-   if(!TextSetFont("Arial",-size*10) || !TextGetSize("Ag",w,h))
+   if(!TMXFont(size) || !TextGetSize("Ag",w,h))
       return(size*2);
    return((int)h);
   }
@@ -215,6 +373,7 @@ private:
    double            m_scale;
    string            m_sig;
    string            m_view;
+   string            m_status;
    bool              m_locked;
    bool              m_saved_scroll;
 
@@ -555,6 +714,7 @@ public:
       m_scale=1.0;
       m_sig="";
       m_view="";
+      m_status="";
       m_locked=false;
       m_saved_scroll=true;
      }
@@ -563,6 +723,10 @@ public:
      {
       LockChart(false);
       ObjectsDeleteAll(0,TMX_PREFIX);
+      ArrayResize(g_tmx_obj,0);
+      g_tmx_cursor=0;
+      m_sig="";
+      m_view="";
       ChartRedraw(0);
      }
 
@@ -728,35 +892,36 @@ public:
      {
       int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
       int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
-      string sig=IntegerToString(data_version)+"|"+status+"|"+IntegerToString(m_page)+"|"+IntegerToString(m_detail)+"|"+
+      string sig=IntegerToString(data_version)+"|"+IntegerToString(m_page)+"|"+IntegerToString(m_detail)+"|"+
                  (visible ? "1" : "0")+"|"+IntegerToString(cw)+"x"+IntegerToString(ch)+"|"+IntegerToString(ArraySize(order));
       if(sig==m_sig)
+        {
+         // Only the status line changed (e.g. "N positions left"): update
+         // that one label instead of redrawing the table.
+         if(status!=m_status)
+           {
+            m_status=status;
+            TMXUpdateText("TMX_status",status);
+            ChartRedraw(0);
+           }
          return;
+        }
       m_sig=sig;
+      m_status=status;
       // Switching between the table and a position's details: remove the
       // old view first, so the two are never on screen together (founder's
       // recording, 2 Dec 2026: rows appeared over the detail text).
       string view=(!visible ? "hidden" : (m_detail>=0 ? "detail" : "table"));
       if(view!=m_view)
         {
-         for(int i=ObjectsTotal(0,-1,-1)-1; i>=0; i--)
-           {
-            string old_name=ObjectName(0,i,-1,-1);
-            if(StringFind(old_name,TMX_PREFIX)==0 && old_name!=TMX_TOGGLE && old_name!="TMX_panel")
-               ObjectDelete(0,old_name);
-           }
+         TMXRemove(false,TMX_TOGGLE,"TMX_panel");
          m_view=view;
         }
       LockChart(visible);
-      ArrayResize(g_tmx_used,0,256);
+      TMXMarkUnused();
       Draw(rows,order);
       // remove only the objects this pass did not draw (e.g. rows of a shorter page)
-      for(int i=ObjectsTotal(0,-1,-1)-1; i>=0; i--)
-        {
-         string name=ObjectName(0,i,-1,-1);
-         if(StringFind(name,TMX_PREFIX)==0 && !TMXWasUsed(name))
-            ObjectDelete(0,name);
-        }
+      TMXRemove(true,"","");
       ChartRedraw(0);
      }
 

@@ -203,9 +203,20 @@ describe("MQL5 sources", () => {
     const destroy = src.match(/void\s+Destroy\(void\)\s*\{([\s\S]*?)\n {5}\}/);
     expect(destroy, "Destroy() not found").not.toBeNull();
     expect(destroy![1]).toContain("ObjectsDeleteAll(");
-    expect(src).toMatch(/if\(sig==m_sig\)\s*return;/);
+    // nothing visible changed -> no redraw (only the status label may be updated)
+    expect(src).toMatch(/if\(sig==m_sig\)\s*\{[\s\S]{0,400}?return;\s*\}/);
     const ea = readFileSync(path.join(mqlDir, "Experts/TradeMemoryExpert.mq5"), "utf-8");
     expect(ea).not.toContain("ObjectsDeleteAll(");
+  });
+
+  it("dashboard never waits for the chart while drawing (ObjectFind/ObjectGet/ObjectsTotal/ObjectName are synchronous; ~800 calls per redraw made the table slow)", () => {
+    const dash = readFileSync(path.join(mqlDir, "Include/TradeMemoryExpert/Dashboard.mqh"), "utf-8");
+    const ea = readFileSync(path.join(mqlDir, "Experts/TradeMemoryExpert.mq5"), "utf-8");
+    for (const src of [dash, ea]) {
+      expect(src).not.toMatch(/\b(ObjectFind|ObjectGetInteger|ObjectGetDouble|ObjectGetString|ObjectsTotal|ObjectName)\(/);
+    }
+    // the measuring font is selected in one place only (cached per size)
+    expect([...dash.matchAll(/TextSetFont\(/g)].length).toBe(1);
   });
 
   it("are plain ASCII", () => {

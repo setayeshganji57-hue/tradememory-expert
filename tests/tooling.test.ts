@@ -181,6 +181,7 @@ describe("MQL5 sources", () => {
           if (f) members.add(f[1]!);
         }
         for (const sig of body.matchAll(/^ {3}[\w\s*&]*?\b(\w+)\s*\(([^)]*)\)\s*$/gm)) {
+          if (["if", "for", "while", "switch", "return"].includes(sig[1]!)) continue; // statements, not signatures
           for (const part of sig[2]!.split(",")) {
             const name = part.replace(/\[\]/g, "").trim().split(/[\s&*]+/).pop() ?? "";
             if (members.has(name)) problems.push(`${path.relative(root, file)}: ${cls[1]}.${sig[1]}() parameter '${name}'`);
@@ -193,6 +194,18 @@ describe("MQL5 sources", () => {
       }
     }
     expect(problems).toEqual([]);
+  });
+
+  it("dashboard updates objects in place: delete-all only when the expert stops (re-creating every object made the table blink in the founder's recording)", () => {
+    const src = readFileSync(path.join(mqlDir, "Include/TradeMemoryExpert/Dashboard.mqh"), "utf-8");
+    const calls = [...src.matchAll(/ObjectsDeleteAll\(/g)].length;
+    expect(calls).toBe(1);
+    const destroy = src.match(/void\s+Destroy\(void\)\s*\{([\s\S]*?)\n {5}\}/);
+    expect(destroy, "Destroy() not found").not.toBeNull();
+    expect(destroy![1]).toContain("ObjectsDeleteAll(");
+    expect(src).toMatch(/if\(sig==m_sig\)\s*return;/);
+    const ea = readFileSync(path.join(mqlDir, "Experts/TradeMemoryExpert.mq5"), "utf-8");
+    expect(ea).not.toContain("ObjectsDeleteAll(");
   });
 
   it("are plain ASCII", () => {

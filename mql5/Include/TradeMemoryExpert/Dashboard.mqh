@@ -80,12 +80,34 @@ string TMXCut(const string s)
   }
 
 //+------------------------------------------------------------------+
-//| Chart-object helpers                                              |
+//| Chart-object helpers. Objects are created once and then only      |
+//| updated in place; each drawing pass records the names it used, so |
+//| that only objects no longer needed are removed. Deleting and      |
+//| re-creating the whole table made it blink (founder's recording,   |
+//| 2 Dec 2026).                                                      |
 //+------------------------------------------------------------------+
+string g_tmx_used[];
+
+void TMXUse(const string name)
+  {
+   int n=ArraySize(g_tmx_used);
+   ArrayResize(g_tmx_used,n+1,256);
+   g_tmx_used[n]=name;
+  }
+
+bool TMXWasUsed(const string name)
+  {
+   for(int i=0; i<ArraySize(g_tmx_used); i++)
+      if(g_tmx_used[i]==name)
+         return(true);
+   return(false);
+  }
+
 void TMXRect(const string name,const int x,const int y,const int w,const int h,const color bg,const color border)
   {
    if(ObjectFind(0,name)<0 && !ObjectCreate(0,name,OBJ_RECTANGLE_LABEL,0,0,0))
       return;
+   TMXUse(name);
    ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
    ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
    ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
@@ -104,6 +126,7 @@ void TMXLabel(const string name,const int x,const int y,const string text,const 
   {
    if(ObjectFind(0,name)<0 && !ObjectCreate(0,name,OBJ_LABEL,0,0,0))
       return;
+   TMXUse(name);
    ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
    ObjectSetInteger(0,name,OBJPROP_ANCHOR,right_align ? ANCHOR_RIGHT_UPPER : ANCHOR_LEFT_UPPER);
    ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
@@ -123,6 +146,7 @@ void TMXButton(const string name,const int x,const int y,const int w,const int h
   {
    if(ObjectFind(0,name)<0 && !ObjectCreate(0,name,OBJ_BUTTON,0,0,0))
       return;
+   TMXUse(name);
    ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
    ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
    ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
@@ -187,6 +211,26 @@ private:
    int               m_w;
    int               m_h;
    double            m_scale;
+   string            m_sig;
+   bool              m_locked;
+   bool              m_saved_scroll;
+
+   /** While the table is open the chart does not scroll under it; the
+    *  trader's own setting is restored when the table closes. */
+   void              LockChart(const bool lock)
+     {
+      if(lock && !m_locked)
+        {
+         m_saved_scroll=(bool)ChartGetInteger(0,CHART_MOUSE_SCROLL);
+         ChartSetInteger(0,CHART_MOUSE_SCROLL,false);
+         m_locked=true;
+        }
+      if(!lock && m_locked)
+        {
+         ChartSetInteger(0,CHART_MOUSE_SCROLL,m_saved_scroll);
+         m_locked=false;
+        }
+     }
 
    /** Layout distances are given for a standard 96-dpi screen and scaled. */
    int               Px(const int v)
@@ -458,17 +502,20 @@ public:
       m_w=800;
       m_h=400;
       m_scale=1.0;
+      m_sig="";
+      m_locked=false;
+      m_saved_scroll=true;
      }
 
    void              Destroy(void)
      {
+      LockChart(false);
       ObjectsDeleteAll(0,TMX_PREFIX);
       ChartRedraw(0);
      }
 
-   void              Render(TMXRow &rows[],const int &order[])
+   void              Draw(TMXRow &rows[],const int &order[])
      {
-      ObjectsDeleteAll(0,TMX_PREFIX);
       int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
       int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
       // Screen scale: the larger of the reported DPI and the measured text size.
@@ -483,16 +530,14 @@ public:
       TMXButton(TMX_TOGGLE,cw-tw-Px(10),Px(30),tw,line_h,toggle,TMX_BG_HEAD,TMX_TEXT,fs);
       if(!visible)
         {
-         ChartRedraw(0);
          return;
         }
-      m_x0=Px(4);
+      m_x0=Px(10);
       m_y0=Px(top);
-      m_w=cw-m_x0-Px(8);
+      m_w=cw-m_x0-Px(10);
       m_h=ch-m_y0-Px(4);
       if(m_w<Px(300) || m_h<5*line_h)
         {
-         ChartRedraw(0);
          return;
         }
 
@@ -502,7 +547,6 @@ public:
          TMXRect("TMX_panel",m_x0,m_y0,m_w,m_h,TMX_BG,TMX_BORDER);
          TMXLabel("TMX_title",m_x0+Px(10),m_y0+Px(6),"TradeMemory Expert "+TM_CONNECTOR_VERSION,TMX_ACCENT,fs+1,false);
          RenderDetail(rows[order[m_detail]],line_h,fs);
-         ChartRedraw(0);
          return;
         }
       m_detail=-1;
@@ -591,7 +635,6 @@ public:
       if(n==0)
         {
          TMXLabel("TMX_empty",m_x0+Px(10),head_y+line_h+Px(8),"No closed positions yet. Rebuilt positions appear here.",TMX_MUTED,fs,false);
-         ChartRedraw(0);
          return;
         }
       for(int i=0; i<on_page; i++)
@@ -612,6 +655,30 @@ public:
       if(shown<TMX_NCOLS)
          hint+="  Some columns are hidden: widen the chart or lower the font size.";
       TMXLabel("TMX_hint",m_x0+Px(10),m_y0+m_h-line_h,hint,TMX_MUTED,fs,false);
+     }
+
+   /** Draws the dashboard. Does nothing when nothing visible has changed
+    *  (data version, status, page, view, chart size), so the table never
+    *  blinks; otherwise updates objects in place. */
+   void              Render(TMXRow &rows[],const int &order[],const long data_version)
+     {
+      int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+      int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+      string sig=IntegerToString(data_version)+"|"+status+"|"+IntegerToString(m_page)+"|"+IntegerToString(m_detail)+"|"+
+                 (visible ? "1" : "0")+"|"+IntegerToString(cw)+"x"+IntegerToString(ch)+"|"+IntegerToString(ArraySize(order));
+      if(sig==m_sig)
+         return;
+      m_sig=sig;
+      LockChart(visible);
+      ArrayResize(g_tmx_used,0,256);
+      Draw(rows,order);
+      // remove only the objects this pass did not draw (e.g. rows of a shorter page)
+      for(int i=ObjectsTotal(0,-1,-1)-1; i>=0; i--)
+        {
+         string name=ObjectName(0,i,-1,-1);
+         if(StringFind(name,TMX_PREFIX)==0 && !TMXWasUsed(name))
+            ObjectDelete(0,name);
+        }
       ChartRedraw(0);
      }
 

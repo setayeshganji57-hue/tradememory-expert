@@ -19,7 +19,7 @@
 #property copyright   "TradeMemory"
 // MT5 file version: the MQL5 Market rejects a major version of 0 ("0.10" gave a
 // compiler warning). The expert's own version is TM_CONNECTOR_VERSION.
-#property version     "1.10"
+#property version   "1.11"
 #property description "TradeMemory Expert: MAE/MFE and trade details for every position, in a table on the chart. Read-only - never trades."
 
 #include <TradeMemoryExpert\Config.mqh>
@@ -279,6 +279,9 @@ string StatusText(void)
    return(s);
   }
 
+/** Counts table data changes; the dashboard redraws only when it moves. */
+long g_rows_version=0;
+
 void Redraw(const bool force)
   {
    ulong now=GetTickCount64();
@@ -288,9 +291,10 @@ void Redraw(const bool force)
      {
       SortRows();
       g_rows_changed=false;
+      g_rows_version++;
      }
    g_dash.status=StatusText();
-   g_dash.Render(g_rows,g_order);
+   g_dash.Render(g_rows,g_order,g_rows_version);
    g_last_render=now;
   }
 
@@ -393,11 +397,14 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
   {
    if(id==CHARTEVENT_OBJECT_CLICK)
      {
+      // Buttons are kept between redraws, so release the pressed look first.
+      if(StringFind(sparam,TMX_PREFIX)==0 && ObjectFind(0,sparam)>=0 &&
+         (ENUM_OBJECT)ObjectGetInteger(0,sparam,OBJPROP_TYPE)==OBJ_BUTTON)
+         ObjectSetInteger(0,sparam,OBJPROP_STATE,false);
       if(g_dash.OnClick(sparam,ArraySize(g_order)))
          Redraw(true);
       else
-         if(StringFind(sparam,TMX_PREFIX)==0 && (ENUM_OBJECT)ObjectGetInteger(0,sparam,OBJPROP_TYPE)==OBJ_BUTTON)
-            ObjectSetInteger(0,sparam,OBJPROP_STATE,false);
+         ChartRedraw(0);
      }
    if(id==CHARTEVENT_CHART_CHANGE)
       Redraw(true);
